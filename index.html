@@ -112,7 +112,7 @@
       max-width: 560px;
       margin: 0 auto;
       min-height: 100dvh;
-      padding-bottom: calc(140px + env(safe-area-inset-bottom, 0px));
+      padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
     }
 
     /* Header */
@@ -265,23 +265,35 @@
 
     .batch-row {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
+      grid-template-columns: 1fr 1fr 0.84fr;
+      gap: 8px;
     }
 
     .batch-btn {
       height: 40px;
+      padding: 0 8px;
       border-radius: var(--radius-md);
       background: var(--surface);
       color: var(--text);
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 600;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
+      gap: 5px;
       border: 1px solid var(--border);
-      transition: opacity 0.15s ease, transform 0.1s ease;
+      white-space: nowrap;
+      transition: opacity 0.15s ease, transform 0.1s ease, background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .batch-btn.sort-active {
+      background: var(--accent-warm);
+      border-color: var(--accent-warm);
+      color: #FFFFFF;
+    }
+
+    [data-theme="dark"] .batch-btn.sort-active {
+      color: #1F160F;
     }
 
     .batch-btn:active:not(:disabled) {
@@ -458,6 +470,119 @@
       flex-shrink: 0;
     }
 
+    /* Sort Mode Styles */
+    .sort-banner {
+      margin-top: 10px;
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      background: var(--accent-warm-soft);
+      color: var(--accent-warm);
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .item-row.sort-mode {
+      padding: 0 12px 0 4px;
+      gap: 6px;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .drag-handle {
+      width: 44px;
+      min-height: 54px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      cursor: grab;
+      touch-action: none;
+      flex-shrink: 0;
+    }
+
+    .drag-handle:active {
+      cursor: grabbing;
+      color: var(--accent-warm);
+    }
+
+    .sort-item-label {
+      flex: 1;
+      min-width: 0;
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      padding: 12px 2px;
+    }
+
+    .item-row.checked .sort-item-label {
+      color: var(--text-muted);
+    }
+
+    .sort-step-btns {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .sort-step-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.1s ease, opacity 0.15s ease;
+    }
+
+    .sort-step-btn:active:not(:disabled) {
+      transform: scale(0.92);
+    }
+
+    .sort-step-btn:disabled {
+      opacity: 0.28;
+      cursor: default;
+    }
+
+    .item-row.dragging {
+      position: relative;
+      z-index: 25;
+      background: var(--surface);
+      border-radius: 12px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.22);
+      opacity: 0.96;
+      pointer-events: none;
+    }
+
+    .item-row.drag-over-top {
+      box-shadow: inset 0 2.5px 0 var(--accent-warm);
+    }
+
+    .item-row.drag-over-bottom {
+      box-shadow: inset 0 -2.5px 0 var(--accent-warm);
+    }
+
+    .fab-btn.sort-done {
+      background: var(--accent-warm);
+      color: #FFFFFF;
+    }
+
+    [data-theme="dark"] .fab-btn.sort-done {
+      color: #1F160F;
+    }
+
     /* Empty state */
     .empty-box {
       margin-top: 26px;
@@ -485,12 +610,12 @@
       position: fixed;
       left: 50%;
       transform: translateX(-50%);
-      bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+      bottom: calc(20px + env(safe-area-inset-bottom, 0px));
       width: 100%;
       max-width: 560px;
       padding: 0 20px;
       display: flex;
-      justify-content: center;
+      justify-content: flex-end;
       pointer-events: none;
       z-index: 40;
     }
@@ -1240,7 +1365,7 @@
     .toast {
       position: fixed;
       left: 50%;
-      bottom: calc(130px + env(safe-area-inset-bottom, 0px));
+      bottom: calc(82px + env(safe-area-inset-bottom, 0px));
       transform: translateX(-50%) translateY(16px);
       background: var(--accent);
       color: var(--accent-text);
@@ -1306,6 +1431,10 @@
           <button class="batch-btn" id="btnUncheckAll" type="button">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
             <span>全部取消</span>
+          </button>
+          <button class="batch-btn" id="btnSortToggle" type="button" aria-pressed="false">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M7 15l5 5 5-5"></path><path d="M7 9l5-5 5 5"></path></svg>
+            <span id="btnSortLabel">排序</span>
           </button>
         </div>
       </section>
@@ -1494,6 +1623,7 @@
 
       let state = loadState();
       let currentFilter = 'ALL'; // 'ALL' | 'PENDING' | <luggageType>
+      let isSortMode = false;
       let settingsTab = 'template'; // 'template' | 'luggage' | 'category' | 'unit'
       let inlineRenameState = null; // { tab, key, value }
       let themeMode = (function() {
@@ -1694,6 +1824,166 @@
         };
       }
 
+      // Reorder helpers (preserves relative positions of all other categories & filtered items)
+      function reorderBySlots(arr, orderedIds, fromIdx, toIdx) {
+        if (fromIdx === toIdx || fromIdx < 0 || toIdx < 0 || fromIdx >= orderedIds.length || toIdx >= orderedIds.length) {
+          return false;
+        }
+        const slots = orderedIds
+          .map((id) => arr.findIndex((x) => x.id === id))
+          .filter((idx) => idx >= 0)
+          .sort((a, b) => a - b);
+        if (slots.length !== orderedIds.length) return false;
+
+        const nextIds = orderedIds.slice();
+        const movedId = nextIds.splice(fromIdx, 1)[0];
+        nextIds.splice(toIdx, 0, movedId);
+
+        const itemMap = {};
+        orderedIds.forEach((id) => {
+          const found = arr.find((x) => x.id === id);
+          if (found) itemMap[id] = found;
+        });
+
+        for (let i = 0; i < slots.length; i++) {
+          arr[slots[i]] = itemMap[nextIds[i]];
+        }
+        return true;
+      }
+
+      function swapItemsById(arr, idA, idB) {
+        const idxA = arr.findIndex((x) => x.id === idA);
+        const idxB = arr.findIndex((x) => x.id === idB);
+        if (idxA < 0 || idxB < 0 || idxA === idxB) return false;
+        const tmp = arr[idxA];
+        arr[idxA] = arr[idxB];
+        arr[idxB] = tmp;
+        return true;
+      }
+
+      function updateSortUIControls(trip) {
+        const sortBtn = document.getElementById('btnSortToggle');
+        const sortLabel = document.getElementById('btnSortLabel');
+        const fabBtn = document.getElementById('btnFabAdd');
+        const canSort = trip.items.length > 1;
+        if (!canSort && isSortMode) isSortMode = false;
+
+        if (sortBtn && sortLabel) {
+          sortBtn.disabled = !canSort && !isSortMode;
+          sortBtn.classList.toggle('sort-active', isSortMode);
+          sortBtn.setAttribute('aria-pressed', isSortMode ? 'true' : 'false');
+          sortLabel.textContent = isSortMode ? '完成' : '排序';
+        }
+
+        if (fabBtn) {
+          fabBtn.classList.toggle('sort-done', isSortMode);
+          if (isSortMode) {
+            fabBtn.innerHTML =
+              '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>' +
+              '<span>完成排序</span>';
+          } else {
+            fabBtn.innerHTML =
+              '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>' +
+              '<span>新增物品</span>';
+          }
+        }
+      }
+
+      function attachDragHandlers(container, trip) {
+        container.querySelectorAll('.drag-handle').forEach((handle) => {
+          handle.addEventListener('pointerdown', (e) => {
+            if (e.button !== undefined && e.button !== 0) return;
+            e.preventDefault();
+
+            const dragRow = handle.closest('.item-row');
+            const card = handle.closest('.list-card');
+            if (!dragRow || !card) return;
+
+            const rows = Array.from(card.querySelectorAll('.item-row'));
+            if (rows.length <= 1) return;
+
+            const catIds = rows.map((r) => r.getAttribute('data-item-id'));
+            const fromIdx = rows.indexOf(dragRow);
+            if (fromIdx < 0) return;
+
+            const startY = e.clientY;
+            const rowMids = rows.map((r) => {
+              const rect = r.getBoundingClientRect();
+              return rect.top + rect.height / 2;
+            });
+
+            let targetIdx = fromIdx;
+            dragRow.classList.add('dragging');
+            try { handle.setPointerCapture(e.pointerId); } catch (err) {}
+
+            function clearIndicators() {
+              rows.forEach((r) => {
+                r.classList.remove('drag-over-top', 'drag-over-bottom');
+              });
+            }
+
+            function onMove(ev) {
+              const dy = ev.clientY - startY;
+              dragRow.style.transform = 'translateY(' + dy + 'px)';
+
+              // Gentle auto-scroll near viewport edges
+              if (ev.clientY < 96) {
+                window.scrollBy(0, -10);
+              } else if (ev.clientY > window.innerHeight - 110) {
+                window.scrollBy(0, 10);
+              }
+
+              // Recompute midpoints cleanly in case of page scroll
+              let newIdx = fromIdx;
+              for (let i = 0; i < rows.length; i++) {
+                if (i === fromIdx) continue;
+                const rect = rows[i].getBoundingClientRect();
+                const mid = rect.top + rect.height / 2;
+                if (i < fromIdx && ev.clientY < mid) {
+                  newIdx = Math.min(newIdx, i);
+                } else if (i > fromIdx && ev.clientY > mid) {
+                  newIdx = Math.max(newIdx, i);
+                }
+              }
+
+              targetIdx = newIdx;
+              clearIndicators();
+              if (targetIdx !== fromIdx) {
+                if (targetIdx < fromIdx) {
+                  rows[targetIdx].classList.add('drag-over-top');
+                } else {
+                  rows[targetIdx].classList.add('drag-over-bottom');
+                }
+              }
+            }
+
+            function cleanup(commit) {
+              handle.removeEventListener('pointermove', onMove);
+              handle.removeEventListener('pointerup', onUp);
+              handle.removeEventListener('pointercancel', onCancel);
+              try { handle.releasePointerCapture(e.pointerId); } catch (err) {}
+              dragRow.classList.remove('dragging');
+              dragRow.style.transform = '';
+              clearIndicators();
+
+              if (commit && targetIdx !== fromIdx) {
+                if (reorderBySlots(trip.items, catIds, fromIdx, targetIdx)) {
+                  saveState();
+                  renderMain();
+                }
+              }
+            }
+
+            function onUp() { cleanup(true); }
+            function onCancel() { cleanup(false); }
+
+            handle.addEventListener('pointermove', onMove);
+            handle.addEventListener('pointerup', onUp);
+            handle.addEventListener('pointercancel', onCancel);
+          });
+        });
+      }
+
       // Render Main Screen
       function getScopeItemsForProgress(trip) {
         if (currentFilter === 'ALL' || currentFilter === 'PENDING') {
@@ -1729,8 +2019,9 @@
         document.getElementById('progressStats').textContent = done + ' / ' + total + ' (' + pct + '%)';
         document.getElementById('progressFill').style.width = pct + '%';
 
-        document.getElementById('btnCheckAll').disabled = total === 0 || done === total;
-        document.getElementById('btnUncheckAll').disabled = total === 0 || done === 0;
+        document.getElementById('btnCheckAll').disabled = total === 0 || done === total || isSortMode;
+        document.getElementById('btnUncheckAll').disabled = total === 0 || done === 0 || isSortMode;
+        updateSortUIControls(trip);
 
         // Filter bar
         const filterBar = document.getElementById('filterBar');
@@ -1775,6 +2066,10 @@
         });
 
         let html = '';
+        if (isSortMode) {
+          html += '<div class="sort-banner"><span>按住左側把手拖曳，或點 ↑ ↓ 調整各分類內物品順序</span></div>';
+        }
+
         catOrder.forEach((cat) => {
           const catItems = visible.filter((it) => it.category === cat);
           if (catItems.length === 0) return;
@@ -1785,44 +2080,76 @@
             '<span class="cat-title">' + escapeHtml(cat) + '</span>' +
             '<span class="cat-count">' + catDone + ' / ' + catItems.length + '</span>' +
           '</div>';
-          html += '<div class="list-card">';
-          catItems.forEach((it) => {
-            html +=
-              '<div class="item-row' + (it.checked ? ' checked' : '') + '">' +
-                '<button class="check-zone" type="button" data-toggle-id="' + escapeHtml(it.id) + '" aria-label="勾選 ' + escapeHtml(it.name) + '">' +
-                  '<span class="check-box">' +
-                    '<svg class="check-mark" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>' +
-                  '</span>' +
-                '</button>' +
-                '<button class="item-edit-zone" type="button" data-edit-id="' + escapeHtml(it.id) + '">' +
-                  '<span class="item-name">' + escapeHtml(it.name) + '</span>' +
-                  '<svg class="row-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>' +
-                '</button>' +
-              '</div>';
+          html += '<div class="list-card" data-cat-name="' + escapeHtml(cat) + '">';
+          catItems.forEach((it, idx) => {
+            if (isSortMode) {
+              html +=
+                '<div class="item-row sort-mode' + (it.checked ? ' checked' : '') + '" data-item-id="' + escapeHtml(it.id) + '">' +
+                  '<div class="drag-handle" aria-label="拖曳排序 ' + escapeHtml(it.name) + '">' +
+                    '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="8" x2="20" y2="8"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="16" x2="20" y2="16"></line></svg>' +
+                  '</div>' +
+                  '<span class="sort-item-label">' + escapeHtml(it.name) + '</span>' +
+                  '<div class="sort-step-btns">' +
+                    '<button class="sort-step-btn" type="button" data-sort-cat="' + escapeHtml(cat) + '" data-sort-idx="' + idx + '" data-dir="-1"' + (idx === 0 ? ' disabled' : '') + ' aria-label="上移">↑</button>' +
+                    '<button class="sort-step-btn" type="button" data-sort-cat="' + escapeHtml(cat) + '" data-sort-idx="' + idx + '" data-dir="1"' + (idx === catItems.length - 1 ? ' disabled' : '') + ' aria-label="下移">↓</button>' +
+                  '</div>' +
+                '</div>';
+            } else {
+              html +=
+                '<div class="item-row' + (it.checked ? ' checked' : '') + '">' +
+                  '<button class="check-zone" type="button" data-toggle-id="' + escapeHtml(it.id) + '" aria-label="勾選 ' + escapeHtml(it.name) + '">' +
+                    '<span class="check-box">' +
+                      '<svg class="check-mark" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>' +
+                    '</span>' +
+                  '</button>' +
+                  '<button class="item-edit-zone" type="button" data-edit-id="' + escapeHtml(it.id) + '">' +
+                    '<span class="item-name">' + escapeHtml(it.name) + '</span>' +
+                    '<svg class="row-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>' +
+                  '</button>' +
+                '</div>';
+            }
           });
           html += '</div></section>';
         });
 
         container.innerHTML = html;
 
-        container.querySelectorAll('[data-toggle-id]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const id = btn.getAttribute('data-toggle-id');
-            const target = trip.items.find((x) => x.id === id);
-            if (target) {
-              target.checked = !target.checked;
-              saveState();
-              renderMain();
-            }
+        if (isSortMode) {
+          container.querySelectorAll('[data-sort-cat]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const cat = btn.getAttribute('data-sort-cat');
+              const idx = Number(btn.getAttribute('data-sort-idx'));
+              const dir = Number(btn.getAttribute('data-dir'));
+              const catList = getVisibleItems(trip).filter((it) => it.category === cat);
+              const nextIdx = idx + dir;
+              if (nextIdx < 0 || nextIdx >= catList.length) return;
+              if (swapItemsById(trip.items, catList[idx].id, catList[nextIdx].id)) {
+                saveState();
+                renderMain();
+              }
+            });
           });
-        });
+          attachDragHandlers(container, trip);
+        } else {
+          container.querySelectorAll('[data-toggle-id]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const id = btn.getAttribute('data-toggle-id');
+              const target = trip.items.find((x) => x.id === id);
+              if (target) {
+                target.checked = !target.checked;
+                saveState();
+                renderMain();
+              }
+            });
+          });
 
-        container.querySelectorAll('[data-edit-id]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const id = btn.getAttribute('data-edit-id');
-            openItemEditor('trip', id);
+          container.querySelectorAll('[data-edit-id]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const id = btn.getAttribute('data-edit-id');
+              openItemEditor('trip', id);
+            });
           });
-        });
+        }
       }
 
       // Batch Check / Uncheck
@@ -1842,6 +2169,12 @@
         saveState();
         renderMain();
         showToast('已全部取消勾選');
+      });
+
+      document.getElementById('btnSortToggle').addEventListener('click', () => {
+        isSortMode = !isSortMode;
+        renderMain();
+        showToast(isSortMode ? '已進入排序模式' : '已儲存物品順序');
       });
 
       // ========================
@@ -2025,6 +2358,7 @@
           btn.addEventListener('click', () => {
             state.activeTripId = btn.getAttribute('data-select-trip');
             currentFilter = 'ALL';
+            isSortMode = false;
             saveState();
             renderMain();
             closeModal('modalTrips');
@@ -2508,7 +2842,15 @@
         });
       }
 
-      document.getElementById('btnFabAdd').addEventListener('click', () => openItemEditor('trip', null));
+      document.getElementById('btnFabAdd').addEventListener('click', () => {
+        if (isSortMode) {
+          isSortMode = false;
+          renderMain();
+          showToast('已儲存物品順序');
+          return;
+        }
+        openItemEditor('trip', null);
+      });
 
       // ========================
       // SETTINGS & MANAGEMENT MODAL (4 TABS)
@@ -2566,7 +2908,7 @@
               '<div class="cat-section" style="margin-top:14px;">' +
                 '<div class="cat-header"><span class="cat-title">' + escapeHtml(cat) + '</span><span class="cat-count">' + catItems.length + ' 項</span></div>' +
                 '<div class="list-card">';
-            catItems.forEach((it) => {
+            catItems.forEach((it, idx) => {
               const isRenaming = inlineRenameState && inlineRenameState.tab === 'template' && inlineRenameState.key === it.id;
               if (isRenaming) {
                 html +=
@@ -2580,7 +2922,13 @@
               } else {
                 html +=
                   '<div class="manage-row">' +
-                    '<button class="manage-name-btn" type="button" data-tpl-edit="' + escapeHtml(it.id) + '">' + escapeHtml(it.name) + '</button>' +
+                    '<div class="manage-main">' +
+                      '<div class="order-btns">' +
+                        '<button class="order-btn" type="button" data-tpl-move-cat="' + escapeHtml(cat) + '" data-tpl-idx="' + idx + '" data-dir="-1"' + (idx === 0 ? ' disabled' : '') + ' aria-label="上移">↑</button>' +
+                        '<button class="order-btn" type="button" data-tpl-move-cat="' + escapeHtml(cat) + '" data-tpl-idx="' + idx + '" data-dir="1"' + (idx === catItems.length - 1 ? ' disabled' : '') + ' aria-label="下移">↓</button>' +
+                      '</div>' +
+                      '<button class="manage-name-btn" type="button" data-tpl-edit="' + escapeHtml(it.id) + '">' + escapeHtml(it.name) + '</button>' +
+                    '</div>' +
                     '<div class="text-actions">' +
                       '<button class="action-text-btn" type="button" data-start-rename="template" data-key="' + escapeHtml(it.id) + '" data-val="' + escapeHtml(it.name) + '">更名</button>' +
                       '<button class="action-text-btn danger" type="button" data-del-item="template" data-key="' + escapeHtml(it.id) + '">刪除</button>' +
@@ -2669,6 +3017,22 @@
         // Open full editor for template item
         body.querySelectorAll('[data-tpl-edit]').forEach((btn) => {
           btn.addEventListener('click', () => openItemEditor('template', btn.getAttribute('data-tpl-edit')));
+        });
+
+        // Reorder template items within their category
+        body.querySelectorAll('[data-tpl-move-cat]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const cat = btn.getAttribute('data-tpl-move-cat');
+            const idx = Number(btn.getAttribute('data-tpl-idx'));
+            const dir = Number(btn.getAttribute('data-dir'));
+            const catList = state.templateItems.filter((it) => it.category === cat);
+            const nextIdx = idx + dir;
+            if (nextIdx < 0 || nextIdx >= catList.length) return;
+            if (swapItemsById(state.templateItems, catList[idx].id, catList[nextIdx].id)) {
+              saveState();
+              renderSettingsModal();
+            }
+          });
         });
 
         // Add new luggage / category / unit
