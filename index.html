@@ -1,0 +1,3271 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>行李清單</title>
+  <meta name="description" content="極簡奶油拿鐵風格旅遊打包與行囊清點清單，支援離線使用與系統深淺色自動切換。">
+  <meta name="theme-color" content="#FAF6F0" id="metaThemeColor">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" id="metaAppleStatusBar">
+  <meta name="apple-mobile-web-app-title" content="行李清單">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
+  <script>
+    (function() {
+      try {
+        var mode = localStorage.getItem('packing_list_theme_v1') || 'auto';
+        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var resolved = mode === 'auto' ? (prefersDark ? 'dark' : 'light') : mode;
+        document.documentElement.setAttribute('data-theme', resolved);
+        var meta = document.getElementById('metaThemeColor');
+        if (meta) meta.setAttribute('content', resolved === 'dark' ? '#1B1612' : '#FAF6F0');
+        var appleBar = document.getElementById('metaAppleStatusBar');
+        if (appleBar) appleBar.setAttribute('content', resolved === 'dark' ? 'black-translucent' : 'default');
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    :root {
+      --bg: #FAF6F0;
+      --card: #FFFFFF;
+      --surface: #F2EAE0;
+      --pill-bg: #EFE7DC;
+      --border: #E6DBCD;
+      --text: #3A2E25;
+      --text-muted: #7D6E61;
+      --text-faint: #B0A295;
+      --accent: #4A3728;
+      --accent-text: #FFFFFF;
+      --accent-warm: #8B6244;
+      --accent-warm-soft: rgba(139, 98, 68, 0.14);
+      --danger: #B84A39;
+      --danger-soft: rgba(184, 74, 57, 0.11);
+      --shadow-sm: 0 2px 10px rgba(74, 55, 40, 0.05);
+      --shadow-fab: 0 8px 22px rgba(74, 55, 40, 0.24);
+      --backdrop: rgba(34, 24, 17, 0.48);
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --radius-pill: 999px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", "Segoe UI", Roboto, sans-serif;
+    }
+
+    [data-theme="dark"] {
+      --bg: #1B1612;
+      --card: #26201B;
+      --surface: #302822;
+      --pill-bg: #352C25;
+      --border: #3E342C;
+      --text: #F3EBE2;
+      --text-muted: #A99A8C;
+      --text-faint: #706358;
+      --accent: #E5C9AC;
+      --accent-text: #221912;
+      --accent-warm: #C79B74;
+      --accent-warm-soft: rgba(199, 155, 116, 0.18);
+      --danger: #E07363;
+      --danger-soft: rgba(224, 115, 99, 0.15);
+      --shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.28);
+      --shadow-fab: 0 8px 24px rgba(0, 0, 0, 0.45);
+      --backdrop: rgba(0, 0, 0, 0.66);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.5;
+      min-height: 100dvh;
+      overscroll-behavior-y: contain;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      padding: 0;
+    }
+
+    input[type="text"], input[type="number"], select {
+      font-size: 16px;
+    }
+
+    /* App Container */
+    .app-shell {
+      max-width: 560px;
+      margin: 0 auto;
+      min-height: 100dvh;
+      padding-bottom: calc(140px + env(safe-area-inset-bottom, 0px));
+    }
+
+    /* Header */
+    .top-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--bg);
+      padding: calc(14px + env(safe-area-inset-top, 0px)) 18px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .trip-trigger {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      text-align: left;
+      min-width: 0;
+      flex: 1;
+      padding: 4px 6px 4px 2px;
+      border-radius: var(--radius-sm);
+    }
+
+    .trip-trigger:active {
+      background: var(--surface);
+    }
+
+    .trip-title-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      max-width: 100%;
+    }
+
+    .trip-title {
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .trip-chevron {
+      width: 18px;
+      height: 18px;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .trip-subtitle {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .theme-btn {
+      height: 38px;
+      padding: 0 13px;
+      border-radius: var(--radius-pill);
+      background: var(--pill-bg);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .theme-btn:active, .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--pill-bg);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    /* Main content */
+    .main-content {
+      padding: 6px 18px 18px;
+    }
+
+    /* Progress Card */
+    .progress-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px 18px 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .progress-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .progress-label {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .progress-stats {
+      font-size: 17px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .progress-track {
+      height: 9px;
+      border-radius: var(--radius-pill);
+      background: var(--surface);
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: var(--radius-pill);
+      background: var(--accent-warm);
+      width: 0%;
+      transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .batch-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 0.84fr;
+      gap: 8px;
+    }
+
+    .batch-btn {
+      height: 40px;
+      padding: 0 8px;
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      border: 1px solid var(--border);
+      white-space: nowrap;
+      transition: opacity 0.15s ease, transform 0.1s ease, background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .batch-btn.sort-active {
+      background: var(--accent-warm);
+      border-color: var(--accent-warm);
+      color: #FFFFFF;
+    }
+
+    [data-theme="dark"] .batch-btn.sort-active {
+      color: #1F160F;
+    }
+
+    .batch-btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .batch-btn:disabled {
+      opacity: 0.42;
+      cursor: default;
+    }
+
+    /* Filter Pills */
+    .filter-scroll {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 16px 2px 6px;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+
+    .filter-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .filter-pill {
+      flex-shrink: 0;
+      height: 36px;
+      padding: 0 16px;
+      border-radius: var(--radius-pill);
+      background: var(--pill-bg);
+      color: var(--text-muted);
+      font-size: 14px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .filter-pill.active {
+      background: var(--accent-warm);
+      color: #FFFFFF;
+    }
+
+    [data-theme="dark"] .filter-pill.active {
+      color: #1F160F;
+    }
+
+    /* Category Section & Pure Single-Line List */
+    .cat-section {
+      margin-top: 18px;
+    }
+
+    .cat-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 6px 8px;
+    }
+
+    .cat-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: 0.02em;
+    }
+
+    .cat-count {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .list-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .item-row {
+      display: flex;
+      align-items: center;
+      min-height: 54px;
+      border-bottom: 1px solid var(--border);
+      transition: background 0.12s ease;
+    }
+
+    .item-row:last-child {
+      border-bottom: none;
+    }
+
+    .check-zone {
+      width: 54px;
+      min-height: 54px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .check-box {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      border: 2px solid var(--border);
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.16s ease;
+    }
+
+    .item-row.checked .check-box {
+      background: var(--accent-warm);
+      border-color: var(--accent-warm);
+      color: #FFFFFF;
+    }
+
+    [data-theme="dark"] .item-row.checked .check-box {
+      color: #1B1612;
+    }
+
+    .check-mark {
+      opacity: 0;
+      transform: scale(0.7);
+      transition: all 0.15s ease;
+    }
+
+    .item-row.checked .check-mark {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .item-edit-zone {
+      flex: 1;
+      min-width: 0;
+      min-height: 54px;
+      padding: 12px 14px 12px 2px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+    }
+
+    .item-edit-zone:active {
+      background: var(--surface);
+    }
+
+    .item-name {
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      transition: color 0.15s ease;
+    }
+
+    .item-row.checked .item-name {
+      color: var(--text-faint);
+      text-decoration: line-through;
+    }
+
+    .row-chevron {
+      width: 16px;
+      height: 16px;
+      color: var(--text-faint);
+      flex-shrink: 0;
+    }
+
+    /* Sort Mode Styles */
+    .sort-banner {
+      margin-top: 10px;
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      background: var(--accent-warm-soft);
+      color: var(--accent-warm);
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .item-row.sort-mode {
+      padding: 0 12px 0 4px;
+      gap: 6px;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .drag-handle {
+      width: 44px;
+      min-height: 54px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      cursor: grab;
+      touch-action: none;
+      flex-shrink: 0;
+    }
+
+    .drag-handle:active {
+      cursor: grabbing;
+      color: var(--accent-warm);
+    }
+
+    .sort-item-label {
+      flex: 1;
+      min-width: 0;
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      padding: 12px 2px;
+    }
+
+    .item-row.checked .sort-item-label {
+      color: var(--text-muted);
+    }
+
+    .sort-step-btns {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .sort-step-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.1s ease, opacity 0.15s ease;
+    }
+
+    .sort-step-btn:active:not(:disabled) {
+      transform: scale(0.92);
+    }
+
+    .sort-step-btn:disabled {
+      opacity: 0.28;
+      cursor: default;
+    }
+
+    .item-row.dragging {
+      position: relative;
+      z-index: 25;
+      background: var(--surface);
+      border-radius: 12px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.22);
+      opacity: 0.96;
+      pointer-events: none;
+    }
+
+    .item-row.drag-over-top {
+      box-shadow: inset 0 2.5px 0 var(--accent-warm);
+    }
+
+    .item-row.drag-over-bottom {
+      box-shadow: inset 0 -2.5px 0 var(--accent-warm);
+    }
+
+    .fab-btn.sort-done {
+      background: var(--accent-warm);
+      color: #FFFFFF;
+    }
+
+    [data-theme="dark"] .fab-btn.sort-done {
+      color: #1F160F;
+    }
+
+    /* Empty state */
+    .empty-box {
+      margin-top: 26px;
+      padding: 36px 20px;
+      text-align: center;
+      background: var(--card);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius-lg);
+      color: var(--text-muted);
+    }
+
+    .empty-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    .empty-desc {
+      font-size: 14px;
+    }
+
+    /* Floating Action Button */
+    .fab-wrap {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+      width: 100%;
+      max-width: 560px;
+      padding: 0 20px;
+      display: flex;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 40;
+    }
+
+    .fab-btn {
+      pointer-events: auto;
+      height: 50px;
+      padding: 0 22px;
+      border-radius: var(--radius-pill);
+      background: var(--accent);
+      color: var(--accent-text);
+      font-size: 15px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      box-shadow: var(--shadow-fab);
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+
+    .fab-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Modals (Keyboard-safe top-aligned scrollable architecture) */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: var(--backdrop);
+      display: none;
+      justify-content: center;
+      align-items: flex-start;
+      padding: calc(16px + env(safe-area-inset-top, 0px)) 14px 16px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-overlay.confirm-layer {
+      z-index: 200;
+      align-items: center;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 520px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.25);
+      overflow: hidden;
+      margin-bottom: 36vh;
+      animation: modalIn 0.18s ease-out;
+    }
+
+    .confirm-layer .modal-sheet {
+      max-width: 360px;
+      margin-bottom: 0;
+    }
+
+    @keyframes modalIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .modal-header {
+      padding: 18px 20px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .modal-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--surface);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-body {
+      padding: 18px 20px 24px;
+    }
+
+    /* Form Controls */
+    .form-group {
+      margin-bottom: 18px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .text-input {
+      width: 100%;
+      height: 46px;
+      padding: 0 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 16px;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .text-input:focus {
+      border-color: var(--accent-warm);
+    }
+
+    .pill-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .choice-pill {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: var(--radius-pill);
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .choice-pill.selected {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-text);
+      font-weight: 700;
+    }
+
+    .choice-pill.dashed {
+      border-style: dashed;
+      color: var(--accent-warm);
+      background: transparent;
+    }
+
+    /* Quantity Box */
+    .qty-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px;
+    }
+
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .switch-title {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .switch-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .toggle-switch {
+      width: 50px;
+      height: 28px;
+      border-radius: 999px;
+      background: var(--border);
+      position: relative;
+      flex-shrink: 0;
+      transition: background 0.2s ease;
+    }
+
+    .toggle-switch.on {
+      background: var(--accent-warm);
+    }
+
+    .toggle-knob {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+      transition: transform 0.2s ease;
+    }
+
+    .toggle-switch.on .toggle-knob {
+      transform: translateX(22px);
+    }
+
+    .qty-controls {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .qty-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .stepper {
+      height: 46px;
+      border-radius: var(--radius-md);
+      background: var(--card);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+
+    .stepper-btn {
+      width: 44px;
+      height: 100%;
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .stepper-btn:active {
+      background: var(--surface);
+    }
+
+    .stepper-val {
+      width: 48px;
+      text-align: center;
+      border: none;
+      background: transparent;
+      font-size: 17px;
+      font-weight: 700;
+      outline: none;
+    }
+
+    .save-unit-hint {
+      margin-top: 10px;
+      width: 100%;
+      height: 36px;
+      border-radius: var(--radius-sm);
+      background: var(--accent-warm-soft);
+      color: var(--accent-warm);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .inline-add-unit {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    /* Buttons */
+    .btn-primary {
+      width: 100%;
+      height: 48px;
+      border-radius: var(--radius-md);
+      background: var(--accent);
+      color: var(--accent-text);
+      font-size: 15px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-primary:active {
+      opacity: 0.9;
+    }
+
+    .btn-secondary {
+      height: 44px;
+      padding: 0 16px;
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-danger {
+      height: 44px;
+      padding: 0 16px;
+      border-radius: var(--radius-md);
+      background: var(--danger-soft);
+      color: var(--danger);
+      font-size: 14px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-footer-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 22px;
+    }
+
+    .modal-footer-row .btn-primary {
+      flex: 1;
+    }
+
+    /* Trip Management */
+    .trip-card {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .trip-card.active {
+      border-color: var(--accent-warm);
+      background: var(--surface);
+    }
+
+    .trip-card-info {
+      flex: 1;
+      min-width: 0;
+      text-align: left;
+    }
+
+    .trip-card-name-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .trip-card-name {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .badge-active {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      background: var(--accent-warm);
+      color: #FFFFFF;
+    }
+
+    [data-theme="dark"] .badge-active {
+      color: #1F160F;
+    }
+
+    .trip-card-meta {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .trip-card-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .small-icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+    }
+
+    .small-icon-btn:active {
+      background: var(--pill-bg);
+    }
+
+    .small-icon-btn.danger {
+      color: var(--danger);
+    }
+
+    .section-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      margin-top: 16px;
+    }
+
+    .section-box-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Interactive Calendar Range Picker */
+    .date-trigger-btn {
+      width: 100%;
+      min-height: 46px;
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      text-align: left;
+    }
+
+    .date-trigger-btn.placeholder {
+      color: var(--text-muted);
+    }
+
+    .cal-box {
+      margin-top: 10px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px;
+    }
+
+    .cal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .cal-month-label {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .cal-nav-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+    }
+
+    .cal-weekdays, .cal-days {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      text-align: center;
+      gap: 3px;
+    }
+
+    .cal-weekday {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      padding: 4px 0 6px;
+    }
+
+    .cal-day {
+      height: 36px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text);
+    }
+
+    .cal-day.empty {
+      pointer-events: none;
+    }
+
+    .cal-day.in-range {
+      background: var(--accent-warm-soft);
+      color: var(--text);
+      border-radius: 6px;
+    }
+
+    .cal-day.edge {
+      background: var(--accent-warm);
+      color: #FFFFFF;
+      font-weight: 700;
+      border-radius: 10px;
+    }
+
+    [data-theme="dark"] .cal-day.edge {
+      color: #1F160F;
+    }
+
+    .cal-footer {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .cal-clear-btn {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--danger);
+      padding: 4px 8px;
+    }
+
+    /* Segmented control for inheritance */
+    .seg-control {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .seg-btn {
+      height: 40px;
+      border-radius: var(--radius-sm);
+      background: var(--card);
+      border: 1px solid var(--border);
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .seg-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-text);
+    }
+
+    /* Settings 4-Tab Bar */
+    .settings-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      background: var(--surface);
+      padding: 4px;
+      border-radius: var(--radius-md);
+      gap: 3px;
+      margin-bottom: 16px;
+      border: 1px solid var(--border);
+    }
+
+    .settings-tab {
+      height: 36px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      transition: all 0.15s ease;
+    }
+
+    .settings-tab.active {
+      background: var(--accent);
+      color: var(--accent-text);
+      font-weight: 700;
+    }
+
+    .settings-desc {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin: 0 0 14px;
+    }
+
+    .add-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .add-row .text-input {
+      flex: 1;
+      height: 42px;
+    }
+
+    .add-row .btn-add {
+      height: 42px;
+      padding: 0 18px;
+      border-radius: var(--radius-md);
+      background: var(--accent);
+      color: var(--accent-text);
+      font-size: 14px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    /* Consistent Management Row across all 4 tabs */
+    .manage-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 50px;
+      padding: 8px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .manage-row:last-child {
+      border-bottom: none;
+    }
+
+    .manage-main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      text-align: left;
+    }
+
+    .manage-name-btn {
+      flex: 1;
+      min-width: 0;
+      text-align: left;
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--text);
+      padding: 4px 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .manage-name-text {
+      font-size: 15px;
+      font-weight: 500;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .order-btns {
+      display: inline-flex;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .order-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      background: var(--surface);
+      color: var(--text-muted);
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .order-btn:disabled {
+      opacity: 0.3;
+      cursor: default;
+    }
+
+    .text-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .action-text-btn {
+      font-size: 13px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    .action-text-btn.danger {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .action-text-btn.save {
+      background: var(--accent);
+      color: var(--accent-text);
+    }
+
+    .inline-edit-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .inline-edit-input {
+      flex: 1;
+      min-width: 0;
+      height: 36px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1.5px solid var(--accent-warm);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 15px;
+      outline: none;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(130px + env(safe-area-inset-bottom, 0px));
+      transform: translateX(-50%) translateY(16px);
+      background: var(--accent);
+      color: var(--accent-text);
+      padding: 10px 18px;
+      border-radius: var(--radius-pill);
+      font-size: 14px;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 300;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      white-space: nowrap;
+      max-width: 90vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="top-header">
+      <button class="trip-trigger" id="btnOpenTrips" type="button" aria-label="切換或管理旅程">
+        <div class="trip-title-row">
+          <span class="trip-title" id="headerTripName">載入中...</span>
+          <svg class="trip-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+        </div>
+        <span class="trip-subtitle" id="headerTripSub"></span>
+      </button>
+      <div class="header-actions">
+        <button class="theme-btn" id="btnThemeToggle" type="button" aria-label="切換深淺色主題"></button>
+        <button class="icon-btn" id="btnOpenSettings" type="button" aria-label="設定與管理">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- Progress Card -->
+      <section class="progress-card">
+        <div class="progress-top">
+          <span class="progress-label" id="progressLabel">打包完成進度</span>
+          <span class="progress-stats" id="progressStats">0 / 0 (0%)</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <div class="batch-row">
+          <button class="batch-btn" id="btnCheckAll" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            <span>全部勾選</span>
+          </button>
+          <button class="batch-btn" id="btnUncheckAll" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            <span>全部取消</span>
+          </button>
+          <button class="batch-btn" id="btnSortToggle" type="button" aria-pressed="false">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M7 15l5 5 5-5"></path><path d="M7 9l5-5 5 5"></path></svg>
+            <span id="btnSortLabel">排序</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Filter Bar -->
+      <nav class="filter-scroll" id="filterBar" aria-label="行李篩選"></nav>
+
+      <!-- Pure Single-Line List Container -->
+      <div id="listContainer"></div>
+    </main>
+  </div>
+
+  <!-- Floating Add Item Button -->
+  <div class="fab-wrap">
+    <button class="fab-btn" id="btnFabAdd" type="button">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+      <span>新增物品</span>
+    </button>
+  </div>
+
+  <!-- Modal: Trip Management -->
+  <div class="modal-overlay" id="modalTrips" role="dialog" aria-modal="true" aria-labelledby="modalTripsTitle">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div class="modal-title" id="modalTripsTitle">旅程管理</div>
+        <button class="modal-close" data-close="modalTrips" type="button" aria-label="關閉">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div class="modal-body" id="modalTripsBody"></div>
+    </div>
+  </div>
+
+  <!-- Modal: Add / Edit Item -->
+  <div class="modal-overlay" id="modalItem" role="dialog" aria-modal="true" aria-labelledby="modalItemTitle">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div class="modal-title" id="modalItemTitle">編輯物品</div>
+        <button class="modal-close" data-close="modalItem" type="button" aria-label="關閉">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div class="modal-body" id="modalItemBody"></div>
+    </div>
+  </div>
+
+  <!-- Modal: Settings & Management (4 Tabs) -->
+  <div class="modal-overlay" id="modalSettings" role="dialog" aria-modal="true" aria-labelledby="modalSettingsTitle">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div class="modal-title" id="modalSettingsTitle">設定與管理</div>
+        <button class="modal-close" data-close="modalSettings" type="button" aria-label="關閉">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div class="modal-body" id="modalSettingsBody"></div>
+    </div>
+  </div>
+
+  <!-- Modal: In-App Confirmation -->
+  <div class="modal-overlay confirm-layer" id="modalConfirm" role="dialog" aria-modal="true" aria-labelledby="modalConfirmTitle">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div class="modal-title" id="modalConfirmTitle">確認操作</div>
+        <button class="modal-close" data-close="modalConfirm" type="button" aria-label="關閉">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div class="modal-body" id="modalConfirmBody"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toastEl" role="status" aria-live="polite"></div>
+
+  <script>
+    (function() {
+      'use strict';
+
+      const STORAGE_KEY = 'packing_list_pwa_state_v1';
+      const THEME_KEY = 'packing_list_theme_v1';
+
+      function uid(prefix) {
+        return (prefix || 'id') + '_' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function clone(obj) {
+        return JSON.parse(JSON.stringify(obj));
+      }
+
+      function createDefaultState() {
+        const luggageTypes = ['隨身行李', '託運行李'];
+        const categories = ['重要證件', '衣物類', '3C物品', '個人清潔與保養', '日常與旅行必備'];
+        const units = ['件', '雙', '天份', '條', '顆', '片', '包', '瓶', '張', '組'];
+
+        const templateItems = [
+          // 重要證件 (3)
+          { id: 't1', name: '護照', luggageType: '隨身行李', category: '重要證件', useQty: false, qty: 1, unit: '本', note: '' },
+          { id: 't2', name: '信用卡', luggageType: '隨身行李', category: '重要證件', useQty: false, qty: 1, unit: '張', note: '' },
+          { id: 't3', name: '外幣', luggageType: '隨身行李', category: '重要證件', useQty: false, qty: 1, unit: '組', note: '' },
+          // 衣物類 (4)
+          { id: 't4', name: '上衣', luggageType: '託運行李', category: '衣物類', useQty: true, qty: 4, unit: '件', note: '' },
+          { id: 't5', name: '褲子', luggageType: '託運行李', category: '衣物類', useQty: true, qty: 3, unit: '件', note: '' },
+          { id: 't6', name: '內衣褲', luggageType: '託運行李', category: '衣物類', useQty: true, qty: 5, unit: '件', note: '' },
+          { id: 't7', name: '襪子', luggageType: '託運行李', category: '衣物類', useQty: true, qty: 5, unit: '雙', note: '' },
+          // 3C物品 (5)
+          { id: 't8', name: '手機', luggageType: '隨身行李', category: '3C物品', useQty: false, qty: 1, unit: '支', note: '' },
+          { id: 't9', name: '行動電源', luggageType: '隨身行李', category: '3C物品', useQty: false, qty: 1, unit: '顆', note: '限隨身攜帶，不可託運' },
+          { id: 't10', name: '充電器與充電線', luggageType: '隨身行李', category: '3C物品', useQty: false, qty: 1, unit: '組', note: '' },
+          { id: 't11', name: '藍牙耳機', luggageType: '隨身行李', category: '3C物品', useQty: false, qty: 1, unit: '組', note: '' },
+          { id: 't12', name: '萬國轉接頭', luggageType: '託運行李', category: '3C物品', useQty: false, qty: 1, unit: '顆', note: '' },
+          // 個人清潔與保養 (5)
+          { id: 't13', name: '隱形眼鏡', luggageType: '隨身行李', category: '個人清潔與保養', useQty: true, qty: 9, unit: '天份', note: '' },
+          { id: 't14', name: '牙刷牙膏', luggageType: '託運行李', category: '個人清潔與保養', useQty: false, qty: 1, unit: '組', note: '' },
+          { id: 't15', name: '洗面乳與保養品', luggageType: '託運行李', category: '個人清潔與保養', useQty: false, qty: 1, unit: '組', note: '' },
+          { id: 't16', name: '刮鬍刀', luggageType: '託運行李', category: '個人清潔與保養', useQty: false, qty: 1, unit: '支', note: '' },
+          { id: 't17', name: '眼鏡與眼鏡盒', luggageType: '隨身行李', category: '個人清潔與保養', useQty: false, qty: 1, unit: '組', note: '' },
+          // 日常與旅行必備 (5)
+          { id: 't18', name: '摺疊傘', luggageType: '託運行李', category: '日常與旅行必備', useQty: false, qty: 1, unit: '把', note: '' },
+          { id: 't19', name: '個人常備藥品', luggageType: '隨身行李', category: '日常與旅行必備', useQty: false, qty: 1, unit: '包', note: '' },
+          { id: 't20', name: '衛生紙與濕紙巾', luggageType: '隨身行李', category: '日常與旅行必備', useQty: false, qty: 1, unit: '包', note: '' },
+          { id: 't21', name: '環保購物袋', luggageType: '隨身行李', category: '日常與旅行必備', useQty: false, qty: 1, unit: '個', note: '' },
+          { id: 't22', name: '輕便外套', luggageType: '隨身行李', category: '日常與旅行必備', useQty: false, qty: 1, unit: '件', note: '' }
+        ];
+
+        const firstTripItems = templateItems.map((it) => Object.assign({}, clone(it), {
+          id: uid('item'),
+          checked: false
+        }));
+
+        const firstTrip = {
+          id: 'trip_tokyo_2027',
+          name: '2027 冬季東京行',
+          startDate: '2027-01-30',
+          endDate: '2027-02-07',
+          items: firstTripItems
+        };
+
+        return {
+          luggageTypes: luggageTypes,
+          categories: categories,
+          units: units,
+          templateItems: templateItems,
+          trips: [firstTrip],
+          activeTripId: firstTrip.id
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return createDefaultState();
+          const parsed = JSON.parse(raw);
+          if (!parsed || !Array.isArray(parsed.trips) || parsed.trips.length === 0) {
+            return createDefaultState();
+          }
+          if (!Array.isArray(parsed.luggageTypes) || parsed.luggageTypes.length === 0) {
+            parsed.luggageTypes = ['隨身行李', '託運行李'];
+          }
+          if (!Array.isArray(parsed.categories) || parsed.categories.length === 0) {
+            parsed.categories = ['重要證件', '衣物類', '3C物品', '個人清潔與保養', '日常與旅行必備'];
+          }
+          if (!Array.isArray(parsed.units)) {
+            parsed.units = ['件', '雙', '天份', '條', '顆', '片', '包', '瓶', '張', '組'];
+          }
+          if (!Array.isArray(parsed.templateItems)) {
+            parsed.templateItems = createDefaultState().templateItems;
+          }
+          if (!parsed.trips.some((t) => t.id === parsed.activeTripId)) {
+            parsed.activeTripId = parsed.trips[0].id;
+          }
+          return parsed;
+        } catch (e) {
+          return createDefaultState();
+        }
+      }
+
+      let state = loadState();
+      let currentFilter = 'ALL'; // 'ALL' | 'PENDING' | <luggageType>
+      let isSortMode = false;
+      let settingsTab = 'template'; // 'template' | 'luggage' | 'category' | 'unit'
+      let inlineRenameState = null; // { tab, key, value }
+      let themeMode = (function() {
+        try { return localStorage.getItem(THEME_KEY) || 'auto'; } catch (e) { return 'auto'; }
+      })();
+
+      // Trip modal local UI state
+      let tripModalState = {
+        editingTripId: null,
+        editName: '',
+        editStart: '',
+        editEnd: '',
+        editCalOpen: false,
+        editCalYear: 2027,
+        editCalMonth: 0,
+        newName: '',
+        newStart: '',
+        newEnd: '',
+        newCalOpen: false,
+        newCalYear: new Date().getFullYear(),
+        newCalMonth: new Date().getMonth(),
+        inheritMode: 'template', // 'template' | 'copy'
+        copyTripId: ''
+      };
+
+      // Item modal local UI state
+      let itemModalState = {
+        scope: 'trip', // 'trip' | 'template'
+        itemId: null,  // null = new
+        name: '',
+        luggageType: '',
+        category: '',
+        useQty: false,
+        qty: 1,
+        unit: '件',
+        note: '',
+        addingUnitInline: false,
+        newUnitDraft: ''
+      };
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {}
+      }
+
+      function getActiveTrip() {
+        let t = state.trips.find((x) => x.id === state.activeTripId);
+        if (!t) {
+          t = state.trips[0];
+          state.activeTripId = t.id;
+        }
+        return t;
+      }
+
+      // Date helpers
+      function parseYMD(str) {
+        if (!str || !/^\d{4}-\d{2}-\d{2}$/.test(str)) return null;
+        const p = str.split('-').map(Number);
+        return new Date(p[0], p[1] - 1, p[2]);
+      }
+
+      function toYMD(y, m, d) {
+        return y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+      }
+
+      function formatShortMD(str) {
+        if (!str || !/^\d{4}-\d{2}-\d{2}$/.test(str)) return '';
+        const p = str.split('-');
+        return p[1] + '/' + p[2];
+      }
+
+      function formatTripDateMeta(startStr, endStr) {
+        const s = parseYMD(startStr);
+        const e = parseYMD(endStr);
+        if (!s && !e) return '尚未設定日期';
+        if (s && (!e || startStr === endStr)) {
+          return '1天 • ' + formatShortMD(startStr);
+        }
+        const diffDays = Math.round((e - s) / 86400000) + 1;
+        if (diffDays <= 1) return '1天 • ' + formatShortMD(startStr);
+        return diffDays + '天' + (diffDays - 1) + '夜 • ' + formatShortMD(startStr) + ' - ' + formatShortMD(endStr);
+      }
+
+      // Toast
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toastEl');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2100);
+      }
+
+      // Theme management (Auto + Light + Dark + system listener)
+      const mediaDark = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+
+      function applyTheme() {
+        const sysDark = mediaDark ? mediaDark.matches : false;
+        const resolved = themeMode === 'auto' ? (sysDark ? 'dark' : 'light') : themeMode;
+        document.documentElement.setAttribute('data-theme', resolved);
+
+        const metaColor = document.getElementById('metaThemeColor');
+        if (metaColor) metaColor.setAttribute('content', resolved === 'dark' ? '#1B1612' : '#FAF6F0');
+        const appleBar = document.getElementById('metaAppleStatusBar');
+        if (appleBar) appleBar.setAttribute('content', resolved === 'dark' ? 'black-translucent' : 'default');
+
+        const btn = document.getElementById('btnThemeToggle');
+        if (!btn) return;
+        if (themeMode === 'auto') {
+          btn.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="12" cy="12" r="9"></circle><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"></path></svg><span>自動</span>';
+        } else if (themeMode === 'light') {
+          btn.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"></circle><line x1="12" y1="2" x2="12" y2="4.5"></line><line x1="12" y1="19.5" x2="12" y2="22"></line><line x1="4.93" y1="4.93" x2="6.7" y2="6.7"></line><line x1="17.3" y1="17.3" x2="19.07" y2="19.07"></line><line x1="2" y1="12" x2="4.5" y2="12"></line><line x1="19.5" y1="12" x2="22" y2="12"></line><line x1="4.93" y1="19.07" x2="6.7" y2="17.3"></line><line x1="17.3" y1="6.7" x2="19.07" y2="4.93"></line></svg><span>淺色</span>';
+        } else {
+          btn.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg><span>深色</span>';
+        }
+      }
+
+      if (mediaDark) {
+        if (mediaDark.addEventListener) {
+          mediaDark.addEventListener('change', applyTheme);
+        } else if (mediaDark.addListener) {
+          mediaDark.addListener(applyTheme);
+        }
+      }
+
+      document.getElementById('btnThemeToggle').addEventListener('click', () => {
+        const order = ['auto', 'light', 'dark'];
+        themeMode = order[(order.indexOf(themeMode) + 1) % order.length];
+        try { localStorage.setItem(THEME_KEY, themeMode); } catch (e) {}
+        applyTheme();
+        const labels = { auto: '主題已設為：自動跟隨系統', light: '主題已切換為：奶油拿鐵（淺色）', dark: '主題已切換為：暖大地（深色）' };
+        showToast(labels[themeMode]);
+      });
+
+      // Modal helpers
+      function openModal(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.add('open');
+        el.scrollTop = 0;
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closeModal(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.remove('open');
+        const stillOpen = document.querySelector('.modal-overlay.open');
+        if (!stillOpen) document.body.style.overflow = '';
+      }
+
+      document.querySelectorAll('.modal-overlay').forEach((overlay) => {
+        overlay.addEventListener('click', (e) => {
+          if (e.target === overlay) closeModal(overlay.id);
+        });
+      });
+
+      document.querySelectorAll('[data-close]').forEach((btn) => {
+        btn.addEventListener('click', () => closeModal(btn.getAttribute('data-close')));
+      });
+
+      // Keep focused inputs visible above mobile keyboard
+      document.addEventListener('focusin', (e) => {
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) {
+          setTimeout(() => {
+            try { e.target.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (err) {}
+          }, 220);
+        }
+      });
+
+      // In-App Confirm Dialog
+      function showConfirm(opts) {
+        document.getElementById('modalConfirmTitle').textContent = opts.title || '確認操作';
+        const body = document.getElementById('modalConfirmBody');
+        let extraHtml = '';
+        if (opts.reassignOptions && opts.reassignOptions.length > 0) {
+          extraHtml = '<div class="form-group" style="margin-top:12px;">' +
+            '<label class="form-label">' + escapeHtml(opts.reassignLabel || '將現有物品移轉至') + '</label>' +
+            '<select class="text-input" id="confirmReassignSelect">' +
+            opts.reassignOptions.map((o) => '<option value="' + escapeHtml(o) + '">' + escapeHtml(o) + '</option>').join('') +
+            '</select></div>';
+        }
+        body.innerHTML =
+          '<p style="margin:0 0 14px; font-size:15px; color:var(--text-muted); line-height:1.55;">' + escapeHtml(opts.message || '') + '</p>' +
+          extraHtml +
+          '<div class="modal-footer-row" style="margin-top:18px;">' +
+            '<button class="btn-secondary" type="button" id="confirmCancelBtn" style="flex:1;">取消</button>' +
+            '<button class="' + (opts.danger ? 'btn-danger' : 'btn-primary') + '" type="button" id="confirmOkBtn" style="flex:1;">' + escapeHtml(opts.confirmText || '確定') + '</button>' +
+          '</div>';
+        openModal('modalConfirm');
+        document.getElementById('confirmCancelBtn').onclick = () => closeModal('modalConfirm');
+        document.getElementById('confirmOkBtn').onclick = () => {
+          const sel = document.getElementById('confirmReassignSelect');
+          const reassignVal = sel ? sel.value : null;
+          closeModal('modalConfirm');
+          if (opts.onConfirm) opts.onConfirm(reassignVal);
+        };
+      }
+
+      // Reorder helpers (preserves relative positions of all other categories & filtered items)
+      function reorderBySlots(arr, orderedIds, fromIdx, toIdx) {
+        if (fromIdx === toIdx || fromIdx < 0 || toIdx < 0 || fromIdx >= orderedIds.length || toIdx >= orderedIds.length) {
+          return false;
+        }
+        const slots = orderedIds
+          .map((id) => arr.findIndex((x) => x.id === id))
+          .filter((idx) => idx >= 0)
+          .sort((a, b) => a - b);
+        if (slots.length !== orderedIds.length) return false;
+
+        const nextIds = orderedIds.slice();
+        const movedId = nextIds.splice(fromIdx, 1)[0];
+        nextIds.splice(toIdx, 0, movedId);
+
+        const itemMap = {};
+        orderedIds.forEach((id) => {
+          const found = arr.find((x) => x.id === id);
+          if (found) itemMap[id] = found;
+        });
+
+        for (let i = 0; i < slots.length; i++) {
+          arr[slots[i]] = itemMap[nextIds[i]];
+        }
+        return true;
+      }
+
+      function swapItemsById(arr, idA, idB) {
+        const idxA = arr.findIndex((x) => x.id === idA);
+        const idxB = arr.findIndex((x) => x.id === idB);
+        if (idxA < 0 || idxB < 0 || idxA === idxB) return false;
+        const tmp = arr[idxA];
+        arr[idxA] = arr[idxB];
+        arr[idxB] = tmp;
+        return true;
+      }
+
+      function updateSortUIControls(trip) {
+        const sortBtn = document.getElementById('btnSortToggle');
+        const sortLabel = document.getElementById('btnSortLabel');
+        const fabBtn = document.getElementById('btnFabAdd');
+        const canSort = trip.items.length > 1;
+        if (!canSort && isSortMode) isSortMode = false;
+
+        if (sortBtn && sortLabel) {
+          sortBtn.disabled = !canSort && !isSortMode;
+          sortBtn.classList.toggle('sort-active', isSortMode);
+          sortBtn.setAttribute('aria-pressed', isSortMode ? 'true' : 'false');
+          sortLabel.textContent = isSortMode ? '完成' : '排序';
+        }
+
+        if (fabBtn) {
+          fabBtn.classList.toggle('sort-done', isSortMode);
+          if (isSortMode) {
+            fabBtn.innerHTML =
+              '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>' +
+              '<span>完成排序</span>';
+          } else {
+            fabBtn.innerHTML =
+              '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>' +
+              '<span>新增物品</span>';
+          }
+        }
+      }
+
+      function attachDragHandlers(container, trip) {
+        container.querySelectorAll('.drag-handle').forEach((handle) => {
+          handle.addEventListener('pointerdown', (e) => {
+            if (e.button !== undefined && e.button !== 0) return;
+            e.preventDefault();
+
+            const dragRow = handle.closest('.item-row');
+            const card = handle.closest('.list-card');
+            if (!dragRow || !card) return;
+
+            const rows = Array.from(card.querySelectorAll('.item-row'));
+            if (rows.length <= 1) return;
+
+            const catIds = rows.map((r) => r.getAttribute('data-item-id'));
+            const fromIdx = rows.indexOf(dragRow);
+            if (fromIdx < 0) return;
+
+            const startY = e.clientY;
+            const rowMids = rows.map((r) => {
+              const rect = r.getBoundingClientRect();
+              return rect.top + rect.height / 2;
+            });
+
+            let targetIdx = fromIdx;
+            dragRow.classList.add('dragging');
+            try { handle.setPointerCapture(e.pointerId); } catch (err) {}
+
+            function clearIndicators() {
+              rows.forEach((r) => {
+                r.classList.remove('drag-over-top', 'drag-over-bottom');
+              });
+            }
+
+            function onMove(ev) {
+              const dy = ev.clientY - startY;
+              dragRow.style.transform = 'translateY(' + dy + 'px)';
+
+              // Gentle auto-scroll near viewport edges
+              if (ev.clientY < 96) {
+                window.scrollBy(0, -10);
+              } else if (ev.clientY > window.innerHeight - 110) {
+                window.scrollBy(0, 10);
+              }
+
+              // Recompute midpoints cleanly in case of page scroll
+              let newIdx = fromIdx;
+              for (let i = 0; i < rows.length; i++) {
+                if (i === fromIdx) continue;
+                const rect = rows[i].getBoundingClientRect();
+                const mid = rect.top + rect.height / 2;
+                if (i < fromIdx && ev.clientY < mid) {
+                  newIdx = Math.min(newIdx, i);
+                } else if (i > fromIdx && ev.clientY > mid) {
+                  newIdx = Math.max(newIdx, i);
+                }
+              }
+
+              targetIdx = newIdx;
+              clearIndicators();
+              if (targetIdx !== fromIdx) {
+                if (targetIdx < fromIdx) {
+                  rows[targetIdx].classList.add('drag-over-top');
+                } else {
+                  rows[targetIdx].classList.add('drag-over-bottom');
+                }
+              }
+            }
+
+            function cleanup(commit) {
+              handle.removeEventListener('pointermove', onMove);
+              handle.removeEventListener('pointerup', onUp);
+              handle.removeEventListener('pointercancel', onCancel);
+              try { handle.releasePointerCapture(e.pointerId); } catch (err) {}
+              dragRow.classList.remove('dragging');
+              dragRow.style.transform = '';
+              clearIndicators();
+
+              if (commit && targetIdx !== fromIdx) {
+                if (reorderBySlots(trip.items, catIds, fromIdx, targetIdx)) {
+                  saveState();
+                  renderMain();
+                }
+              }
+            }
+
+            function onUp() { cleanup(true); }
+            function onCancel() { cleanup(false); }
+
+            handle.addEventListener('pointermove', onMove);
+            handle.addEventListener('pointerup', onUp);
+            handle.addEventListener('pointercancel', onCancel);
+          });
+        });
+      }
+
+      // Render Main Screen
+      function getScopeItemsForProgress(trip) {
+        if (currentFilter === 'ALL' || currentFilter === 'PENDING') {
+          return trip.items;
+        }
+        return trip.items.filter((it) => it.luggageType === currentFilter);
+      }
+
+      function getVisibleItems(trip) {
+        if (currentFilter === 'ALL') return trip.items;
+        if (currentFilter === 'PENDING') return trip.items.filter((it) => !it.checked);
+        return trip.items.filter((it) => it.luggageType === currentFilter);
+      }
+
+      function renderMain() {
+        const trip = getActiveTrip();
+        if (currentFilter !== 'ALL' && currentFilter !== 'PENDING' && !state.luggageTypes.includes(currentFilter)) {
+          currentFilter = 'ALL';
+        }
+
+        // Header
+        document.getElementById('headerTripName').textContent = trip.name;
+        document.getElementById('headerTripSub').textContent = formatTripDateMeta(trip.startDate, trip.endDate);
+
+        // Progress card
+        const scopeItems = getScopeItemsForProgress(trip);
+        const total = scopeItems.length;
+        const done = scopeItems.filter((it) => it.checked).length;
+        const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+
+        document.getElementById('progressLabel').textContent =
+          (currentFilter === 'ALL' || currentFilter === 'PENDING') ? '打包完成進度' : (currentFilter + '進度');
+        document.getElementById('progressStats').textContent = done + ' / ' + total + ' (' + pct + '%)';
+        document.getElementById('progressFill').style.width = pct + '%';
+
+        document.getElementById('btnCheckAll').disabled = total === 0 || done === total || isSortMode;
+        document.getElementById('btnUncheckAll').disabled = total === 0 || done === 0 || isSortMode;
+        updateSortUIControls(trip);
+
+        // Filter bar
+        const filterBar = document.getElementById('filterBar');
+        const pills = [{ key: 'ALL', label: '全部' }]
+          .concat(state.luggageTypes.map((lt) => ({ key: lt, label: lt })))
+          .concat([{ key: 'PENDING', label: '待準備' }]);
+
+        filterBar.innerHTML = pills.map((p) =>
+          '<button class="filter-pill' + (currentFilter === p.key ? ' active' : '') + '" type="button" data-filter="' + escapeHtml(p.key) + '">' + escapeHtml(p.label) + '</button>'
+        ).join('');
+
+        filterBar.querySelectorAll('.filter-pill').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            currentFilter = btn.getAttribute('data-filter');
+            renderMain();
+          });
+        });
+
+        // List Container (Pure Single-Line View)
+        const visible = getVisibleItems(trip);
+        const container = document.getElementById('listContainer');
+
+        if (visible.length === 0) {
+          let title = '這個篩選條件下沒有物品';
+          let desc = '點右下角「＋ 新增物品」即可加入項目。';
+          if (currentFilter === 'PENDING' && trip.items.length > 0) {
+            title = '全部都準備好了！';
+            desc = '所有清單項目皆已勾選完成，祝旅途順利。';
+          }
+          container.innerHTML =
+            '<div class="empty-box">' +
+              '<div class="empty-title">' + escapeHtml(title) + '</div>' +
+              '<div class="empty-desc">' + escapeHtml(desc) + '</div>' +
+            '</div>';
+          return;
+        }
+
+        // Order categories: configured categories first, then any uncategorized fallback
+        const catOrder = state.categories.slice();
+        visible.forEach((it) => {
+          if (!catOrder.includes(it.category)) catOrder.push(it.category);
+        });
+
+        let html = '';
+        if (isSortMode) {
+          html += '<div class="sort-banner"><span>按住左側把手拖曳，或點 ↑ ↓ 調整各分類內物品順序</span></div>';
+        }
+
+        catOrder.forEach((cat) => {
+          const catItems = visible.filter((it) => it.category === cat);
+          if (catItems.length === 0) return;
+          const catDone = catItems.filter((it) => it.checked).length;
+
+          html += '<section class="cat-section">';
+          html += '<div class="cat-header">' +
+            '<span class="cat-title">' + escapeHtml(cat) + '</span>' +
+            '<span class="cat-count">' + catDone + ' / ' + catItems.length + '</span>' +
+          '</div>';
+          html += '<div class="list-card" data-cat-name="' + escapeHtml(cat) + '">';
+          catItems.forEach((it, idx) => {
+            if (isSortMode) {
+              html +=
+                '<div class="item-row sort-mode' + (it.checked ? ' checked' : '') + '" data-item-id="' + escapeHtml(it.id) + '">' +
+                  '<div class="drag-handle" aria-label="拖曳排序 ' + escapeHtml(it.name) + '">' +
+                    '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="8" x2="20" y2="8"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="16" x2="20" y2="16"></line></svg>' +
+                  '</div>' +
+                  '<span class="sort-item-label">' + escapeHtml(it.name) + '</span>' +
+                  '<div class="sort-step-btns">' +
+                    '<button class="sort-step-btn" type="button" data-sort-cat="' + escapeHtml(cat) + '" data-sort-idx="' + idx + '" data-dir="-1"' + (idx === 0 ? ' disabled' : '') + ' aria-label="上移">↑</button>' +
+                    '<button class="sort-step-btn" type="button" data-sort-cat="' + escapeHtml(cat) + '" data-sort-idx="' + idx + '" data-dir="1"' + (idx === catItems.length - 1 ? ' disabled' : '') + ' aria-label="下移">↓</button>' +
+                  '</div>' +
+                '</div>';
+            } else {
+              html +=
+                '<div class="item-row' + (it.checked ? ' checked' : '') + '">' +
+                  '<button class="check-zone" type="button" data-toggle-id="' + escapeHtml(it.id) + '" aria-label="勾選 ' + escapeHtml(it.name) + '">' +
+                    '<span class="check-box">' +
+                      '<svg class="check-mark" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>' +
+                    '</span>' +
+                  '</button>' +
+                  '<button class="item-edit-zone" type="button" data-edit-id="' + escapeHtml(it.id) + '">' +
+                    '<span class="item-name">' + escapeHtml(it.name) + '</span>' +
+                    '<svg class="row-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>' +
+                  '</button>' +
+                '</div>';
+            }
+          });
+          html += '</div></section>';
+        });
+
+        container.innerHTML = html;
+
+        if (isSortMode) {
+          container.querySelectorAll('[data-sort-cat]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const cat = btn.getAttribute('data-sort-cat');
+              const idx = Number(btn.getAttribute('data-sort-idx'));
+              const dir = Number(btn.getAttribute('data-dir'));
+              const catList = getVisibleItems(trip).filter((it) => it.category === cat);
+              const nextIdx = idx + dir;
+              if (nextIdx < 0 || nextIdx >= catList.length) return;
+              if (swapItemsById(trip.items, catList[idx].id, catList[nextIdx].id)) {
+                saveState();
+                renderMain();
+              }
+            });
+          });
+          attachDragHandlers(container, trip);
+        } else {
+          container.querySelectorAll('[data-toggle-id]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const id = btn.getAttribute('data-toggle-id');
+              const target = trip.items.find((x) => x.id === id);
+              if (target) {
+                target.checked = !target.checked;
+                saveState();
+                renderMain();
+              }
+            });
+          });
+
+          container.querySelectorAll('[data-edit-id]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const id = btn.getAttribute('data-edit-id');
+              openItemEditor('trip', id);
+            });
+          });
+        }
+      }
+
+      // Batch Check / Uncheck
+      document.getElementById('btnCheckAll').addEventListener('click', () => {
+        const trip = getActiveTrip();
+        const scope = getScopeItemsForProgress(trip);
+        scope.forEach((it) => { it.checked = true; });
+        saveState();
+        renderMain();
+        showToast('已全部勾選');
+      });
+
+      document.getElementById('btnUncheckAll').addEventListener('click', () => {
+        const trip = getActiveTrip();
+        const scope = getScopeItemsForProgress(trip);
+        scope.forEach((it) => { it.checked = false; });
+        saveState();
+        renderMain();
+        showToast('已全部取消勾選');
+      });
+
+      document.getElementById('btnSortToggle').addEventListener('click', () => {
+        isSortMode = !isSortMode;
+        renderMain();
+        showToast(isSortMode ? '已進入排序模式' : '已儲存物品順序');
+      });
+
+      // ========================
+      // CALENDAR WIDGET BUILDER
+      // ========================
+      function buildCalendarHtml(prefix, year, month, startStr, endStr) {
+        const firstDay = new Date(year, month, 1).getDay();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const weekdays = ['日', '一', '二', '三', '四', '五', '六'];
+
+        let daysHtml = '';
+        for (let i = 0; i < firstDay; i++) {
+          daysHtml += '<span class="cal-day empty"></span>';
+        }
+        for (let d = 1; d <= daysInMonth; d++) {
+          const ymd = toYMD(year, month, d);
+          let cls = 'cal-day';
+          if (ymd === startStr || ymd === endStr) {
+            cls += ' edge';
+          } else if (startStr && endStr && ymd > startStr && ymd < endStr) {
+            cls += ' in-range';
+          }
+          daysHtml += '<button class="' + cls + '" type="button" data-cal-prefix="' + prefix + '" data-cal-date="' + ymd + '">' + d + '</button>';
+        }
+
+        const hint = !startStr
+          ? '點選出發日期'
+          : (!endStr ? '再點選回程日期' : formatTripDateMeta(startStr, endStr));
+
+        return (
+          '<div class="cal-box">' +
+            '<div class="cal-header">' +
+              '<button class="cal-nav-btn" type="button" data-cal-nav="' + prefix + '" data-dir="-1" aria-label="上個月">‹</button>' +
+              '<span class="cal-month-label">' + year + ' 年 ' + (month + 1) + ' 月</span>' +
+              '<button class="cal-nav-btn" type="button" data-cal-nav="' + prefix + '" data-dir="1" aria-label="下個月">›</button>' +
+            '</div>' +
+            '<div class="cal-weekdays">' + weekdays.map((w) => '<span class="cal-weekday">' + w + '</span>').join('') + '</div>' +
+            '<div class="cal-days">' + daysHtml + '</div>' +
+            '<div class="cal-footer">' +
+              '<span>' + escapeHtml(hint) + '</span>' +
+              ((startStr || endStr) ? '<button class="cal-clear-btn" type="button" data-cal-clear="' + prefix + '">清除日期</button>' : '') +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      function handleCalDateSelect(curStart, curEnd, clicked) {
+        if (!curStart || (curStart && curEnd)) {
+          return { start: clicked, end: '' };
+        }
+        if (clicked < curStart) {
+          return { start: clicked, end: curStart };
+        }
+        return { start: curStart, end: clicked };
+      }
+
+      // ========================
+      // TRIP MANAGEMENT MODAL
+      // ========================
+      function openTripsModal() {
+        const active = getActiveTrip();
+        const now = new Date();
+        tripModalState = {
+          editingTripId: null,
+          editName: '',
+          editStart: '',
+          editEnd: '',
+          editCalOpen: false,
+          editCalYear: now.getFullYear(),
+          editCalMonth: now.getMonth(),
+          newName: '',
+          newStart: '',
+          newEnd: '',
+          newCalOpen: false,
+          newCalYear: now.getFullYear(),
+          newCalMonth: now.getMonth(),
+          inheritMode: 'template',
+          copyTripId: active.id
+        };
+        renderTripsModal();
+        openModal('modalTrips');
+      }
+
+      function renderTripsModal() {
+        const body = document.getElementById('modalTripsBody');
+        let html = '<div class="form-label">已建立的旅程（點擊切換）</div>';
+
+        state.trips.forEach((t) => {
+          const isActive = t.id === state.activeTripId;
+          const done = t.items.filter((i) => i.checked).length;
+          const meta = formatTripDateMeta(t.startDate, t.endDate) + ' • ' + done + '/' + t.items.length + ' 已準備';
+
+          html +=
+            '<div class="trip-card' + (isActive ? ' active' : '') + '">' +
+              '<button class="trip-card-info" type="button" data-select-trip="' + escapeHtml(t.id) + '">' +
+                '<div class="trip-card-name-row">' +
+                  '<span class="trip-card-name">' + escapeHtml(t.name) + '</span>' +
+                  (isActive ? '<span class="badge-active">使用中</span>' : '') +
+                '</div>' +
+                '<div class="trip-card-meta">' + escapeHtml(meta) + '</div>' +
+              '</button>' +
+              '<div class="trip-card-actions">' +
+                '<button class="small-icon-btn" type="button" data-edit-trip="' + escapeHtml(t.id) + '" aria-label="編輯旅程">' +
+                  '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z"></path></svg>' +
+                '</button>' +
+                (state.trips.length > 1
+                  ? '<button class="small-icon-btn danger" type="button" data-del-trip="' + escapeHtml(t.id) + '" aria-label="刪除旅程">' +
+                      '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path></svg>' +
+                    '</button>'
+                  : '') +
+              '</div>' +
+            '</div>';
+
+          // Inline Edit Panel for selected trip
+          if (tripModalState.editingTripId === t.id) {
+            const editDateText = (tripModalState.editStart || tripModalState.editEnd)
+              ? formatTripDateMeta(tripModalState.editStart, tripModalState.editEnd)
+              : '點擊展開日曆選取日期（免開鍵盤）';
+            html +=
+              '<div class="section-box" style="margin-top:0; margin-bottom:14px;">' +
+                '<div class="section-box-title"><span>修改旅程名稱與日期</span></div>' +
+                '<div class="form-group">' +
+                  '<label class="form-label">旅程名稱</label>' +
+                  '<input class="text-input" type="text" id="inputEditTripName" value="' + escapeHtml(tripModalState.editName) + '" placeholder="例：2027 冬季東京行">' +
+                '</div>' +
+                '<div class="form-group">' +
+                  '<label class="form-label">旅程日期（日曆點選）</label>' +
+                  '<button class="date-trigger-btn' + (!(tripModalState.editStart || tripModalState.editEnd) ? ' placeholder' : '') + '" type="button" id="btnToggleEditCal">' +
+                    '<span>' + escapeHtml(editDateText) + '</span>' +
+                    '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>' +
+                  '</button>' +
+                  (tripModalState.editCalOpen ? buildCalendarHtml('edit', tripModalState.editCalYear, tripModalState.editCalMonth, tripModalState.editStart, tripModalState.editEnd) : '') +
+                '</div>' +
+                '<div class="modal-footer-row" style="margin-top:12px;">' +
+                  '<button class="btn-secondary" type="button" id="btnCancelEditTrip" style="flex:1;">取消</button>' +
+                  '<button class="btn-primary" type="button" id="btnSaveEditTrip" style="flex:1.4; height:44px;">儲存修改</button>' +
+                '</div>' +
+              '</div>';
+          }
+        });
+
+        // Create New Trip Section
+        const newDateText = (tripModalState.newStart || tripModalState.newEnd)
+          ? formatTripDateMeta(tripModalState.newStart, tripModalState.newEnd)
+          : '點擊展開日曆選取（免開鍵盤）';
+
+        html +=
+          '<div class="section-box">' +
+            '<div class="section-box-title"><span>＋ 建立新旅程</span></div>' +
+            '<div class="form-group">' +
+              '<label class="form-label">旅程名稱</label>' +
+              '<input class="text-input" type="text" id="inputNewTripName" value="' + escapeHtml(tripModalState.newName) + '" placeholder="例：2027 初夏橫濱花博">' +
+            '</div>' +
+            '<div class="form-group">' +
+              '<label class="form-label">旅程日期（日曆點選）</label>' +
+              '<button class="date-trigger-btn' + (!(tripModalState.newStart || tripModalState.newEnd) ? ' placeholder' : '') + '" type="button" id="btnToggleNewCal">' +
+                '<span>' + escapeHtml(newDateText) + '</span>' +
+                '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>' +
+              '</button>' +
+              (tripModalState.newCalOpen ? buildCalendarHtml('new', tripModalState.newCalYear, tripModalState.newCalMonth, tripModalState.newStart, tripModalState.newEnd) : '') +
+            '</div>' +
+            '<div class="form-group">' +
+              '<label class="form-label">清單繼承來源</label>' +
+              '<div class="seg-control">' +
+                '<button class="seg-btn' + (tripModalState.inheritMode === 'template' ? ' active' : '') + '" type="button" data-inherit="template">套用預設清單</button>' +
+                '<button class="seg-btn' + (tripModalState.inheritMode === 'copy' ? ' active' : '') + '" type="button" data-inherit="copy">複製既有旅程</button>' +
+              '</div>' +
+              (tripModalState.inheritMode === 'copy'
+                ? '<select class="text-input" id="selectCopyTrip" style="margin-top:10px;">' +
+                    state.trips.map((tr) => '<option value="' + escapeHtml(tr.id) + '"' + (tripModalState.copyTripId === tr.id ? ' selected' : '') + '>' + escapeHtml(tr.name) + '（' + tr.items.length + ' 項）</option>').join('') +
+                  '</select>'
+                : '') +
+            '</div>' +
+            '<button class="btn-primary" type="button" id="btnCreateTrip">建立並切換至此旅程</button>' +
+          '</div>';
+
+        body.innerHTML = html;
+
+        // Wire events
+        body.querySelectorAll('[data-select-trip]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.activeTripId = btn.getAttribute('data-select-trip');
+            currentFilter = 'ALL';
+            isSortMode = false;
+            saveState();
+            renderMain();
+            closeModal('modalTrips');
+            showToast('已切換至「' + getActiveTrip().name + '」');
+          });
+        });
+
+        body.querySelectorAll('[data-edit-trip]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-edit-trip');
+            if (tripModalState.editingTripId === id) {
+              tripModalState.editingTripId = null;
+            } else {
+              const t = state.trips.find((x) => x.id === id);
+              if (t) {
+                const refDate = parseYMD(t.startDate) || new Date();
+                tripModalState.editingTripId = id;
+                tripModalState.editName = t.name;
+                tripModalState.editStart = t.startDate || '';
+                tripModalState.editEnd = t.endDate || '';
+                tripModalState.editCalOpen = false;
+                tripModalState.editCalYear = refDate.getFullYear();
+                tripModalState.editCalMonth = refDate.getMonth();
+              }
+            }
+            renderTripsModal();
+          });
+        });
+
+        body.querySelectorAll('[data-del-trip]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-del-trip');
+            const t = state.trips.find((x) => x.id === id);
+            if (!t || state.trips.length <= 1) return;
+            showConfirm({
+              title: '刪除旅程',
+              message: '確定要刪除「' + t.name + '」與其中的所有勾選紀錄嗎？此操作無法復原。',
+              confirmText: '刪除',
+              danger: true,
+              onConfirm: () => {
+                state.trips = state.trips.filter((x) => x.id !== id);
+                if (state.activeTripId === id) {
+                  state.activeTripId = state.trips[0].id;
+                  currentFilter = 'ALL';
+                }
+                if (tripModalState.editingTripId === id) tripModalState.editingTripId = null;
+                saveState();
+                renderMain();
+                renderTripsModal();
+                showToast('已刪除旅程');
+              }
+            });
+          });
+        });
+
+        const editNameInput = document.getElementById('inputEditTripName');
+        if (editNameInput) {
+          editNameInput.addEventListener('input', (e) => { tripModalState.editName = e.target.value; });
+        }
+        const btnToggleEditCal = document.getElementById('btnToggleEditCal');
+        if (btnToggleEditCal) {
+          btnToggleEditCal.addEventListener('click', () => {
+            tripModalState.editCalOpen = !tripModalState.editCalOpen;
+            renderTripsModal();
+          });
+        }
+        const btnCancelEditTrip = document.getElementById('btnCancelEditTrip');
+        if (btnCancelEditTrip) {
+          btnCancelEditTrip.addEventListener('click', () => {
+            tripModalState.editingTripId = null;
+            renderTripsModal();
+          });
+        }
+        const btnSaveEditTrip = document.getElementById('btnSaveEditTrip');
+        if (btnSaveEditTrip) {
+          btnSaveEditTrip.addEventListener('click', () => {
+            const name = (tripModalState.editName || '').trim();
+            if (!name) { showToast('請輸入旅程名稱'); return; }
+            const t = state.trips.find((x) => x.id === tripModalState.editingTripId);
+            if (t) {
+              t.name = name;
+              t.startDate = tripModalState.editStart;
+              t.endDate = tripModalState.editEnd || tripModalState.editStart;
+              saveState();
+              renderMain();
+            }
+            tripModalState.editingTripId = null;
+            renderTripsModal();
+            showToast('已更新旅程資訊');
+          });
+        }
+
+        const newNameInput = document.getElementById('inputNewTripName');
+        if (newNameInput) {
+          newNameInput.addEventListener('input', (e) => { tripModalState.newName = e.target.value; });
+        }
+        const btnToggleNewCal = document.getElementById('btnToggleNewCal');
+        if (btnToggleNewCal) {
+          btnToggleNewCal.addEventListener('click', () => {
+            tripModalState.newCalOpen = !tripModalState.newCalOpen;
+            renderTripsModal();
+          });
+        }
+
+        body.querySelectorAll('[data-inherit]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            tripModalState.inheritMode = btn.getAttribute('data-inherit');
+            renderTripsModal();
+          });
+        });
+
+        const selCopy = document.getElementById('selectCopyTrip');
+        if (selCopy) {
+          selCopy.addEventListener('change', (e) => { tripModalState.copyTripId = e.target.value; });
+        }
+
+        // Calendar navigation & day selection
+        body.querySelectorAll('[data-cal-nav]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const prefix = btn.getAttribute('data-cal-nav');
+            const dir = Number(btn.getAttribute('data-dir'));
+            if (prefix === 'edit') {
+              let m = tripModalState.editCalMonth + dir;
+              if (m < 0) { tripModalState.editCalYear--; m = 11; }
+              else if (m > 11) { tripModalState.editCalYear++; m = 0; }
+              tripModalState.editCalMonth = m;
+            } else {
+              let m = tripModalState.newCalMonth + dir;
+              if (m < 0) { tripModalState.newCalYear--; m = 11; }
+              else if (m > 11) { tripModalState.newCalYear++; m = 0; }
+              tripModalState.newCalMonth = m;
+            }
+            renderTripsModal();
+          });
+        });
+
+        body.querySelectorAll('[data-cal-date]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const prefix = btn.getAttribute('data-cal-prefix');
+            const date = btn.getAttribute('data-cal-date');
+            if (prefix === 'edit') {
+              const res = handleCalDateSelect(tripModalState.editStart, tripModalState.editEnd, date);
+              tripModalState.editStart = res.start;
+              tripModalState.editEnd = res.end;
+            } else {
+              const res = handleCalDateSelect(tripModalState.newStart, tripModalState.newEnd, date);
+              tripModalState.newStart = res.start;
+              tripModalState.newEnd = res.end;
+            }
+            renderTripsModal();
+          });
+        });
+
+        body.querySelectorAll('[data-cal-clear]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const prefix = btn.getAttribute('data-cal-clear');
+            if (prefix === 'edit') {
+              tripModalState.editStart = '';
+              tripModalState.editEnd = '';
+            } else {
+              tripModalState.newStart = '';
+              tripModalState.newEnd = '';
+            }
+            renderTripsModal();
+          });
+        });
+
+        document.getElementById('btnCreateTrip').addEventListener('click', () => {
+          const name = (tripModalState.newName || '').trim();
+          if (!name) { showToast('請輸入新旅程名稱'); return; }
+          let sourceList = state.templateItems;
+          if (tripModalState.inheritMode === 'copy') {
+            const srcTrip = state.trips.find((x) => x.id === tripModalState.copyTripId) || getActiveTrip();
+            if (srcTrip) sourceList = srcTrip.items;
+          }
+          const newTrip = {
+            id: uid('trip'),
+            name: name,
+            startDate: tripModalState.newStart,
+            endDate: tripModalState.newEnd || tripModalState.newStart,
+            items: sourceList.map((it) => Object.assign({}, clone(it), {
+              id: uid('item'),
+              checked: false
+            }))
+          };
+          state.trips.unshift(newTrip);
+          state.activeTripId = newTrip.id;
+          currentFilter = 'ALL';
+          saveState();
+          renderMain();
+          closeModal('modalTrips');
+          showToast('已建立「' + newTrip.name + '」');
+        });
+      }
+
+      document.getElementById('btnOpenTrips').addEventListener('click', openTripsModal);
+
+      // ========================
+      // ITEM ADD / EDIT MODAL
+      // ========================
+      function openItemEditor(scope, itemId) {
+        const isEdit = Boolean(itemId);
+        let item = null;
+        if (isEdit) {
+          if (scope === 'trip') {
+            item = getActiveTrip().items.find((x) => x.id === itemId);
+          } else {
+            item = state.templateItems.find((x) => x.id === itemId);
+          }
+        }
+        const defaultLuggage = (currentFilter !== 'ALL' && currentFilter !== 'PENDING' && state.luggageTypes.includes(currentFilter))
+          ? currentFilter
+          : state.luggageTypes[0];
+
+        itemModalState = {
+          scope: scope,
+          itemId: isEdit && item ? item.id : null,
+          name: item ? item.name : '',
+          luggageType: item && state.luggageTypes.includes(item.luggageType) ? item.luggageType : defaultLuggage,
+          category: item && state.categories.includes(item.category) ? item.category : state.categories[0],
+          useQty: item ? Boolean(item.useQty) : false,
+          qty: item && item.qty > 0 ? item.qty : 1,
+          unit: item && item.unit ? item.unit : (state.units[0] || '件'),
+          note: item && item.note ? item.note : '',
+          addingUnitInline: false,
+          newUnitDraft: ''
+        };
+
+        document.getElementById('modalItemTitle').textContent =
+          (scope === 'template' ? (isEdit ? '編輯預設物品' : '新增預設物品') : (isEdit ? '編輯物品' : '新增物品'));
+        renderItemModal();
+        openModal('modalItem');
+      }
+
+      function renderItemModal() {
+        const body = document.getElementById('modalItemBody');
+        const trimmedUnit = (itemModalState.unit || '').trim();
+        const showSaveUnitBtn = itemModalState.useQty && trimmedUnit.length > 0 && !state.units.includes(trimmedUnit);
+
+        let html =
+          '<div class="form-group">' +
+            '<label class="form-label">物品名稱</label>' +
+            '<input class="text-input" type="text" id="inputItemName" value="' + escapeHtml(itemModalState.name) + '" placeholder="例：行動電源、摺疊傘">' +
+          '</div>' +
+
+          '<div class="form-group">' +
+            '<label class="form-label">行李類型</label>' +
+            '<div class="pill-group">' +
+              state.luggageTypes.map((lt) =>
+                '<button class="choice-pill' + (itemModalState.luggageType === lt ? ' selected' : '') + '" type="button" data-pick-luggage="' + escapeHtml(lt) + '">' + escapeHtml(lt) + '</button>'
+              ).join('') +
+            '</div>' +
+          '</div>' +
+
+          '<div class="form-group">' +
+            '<label class="form-label">物品分類</label>' +
+            '<div class="pill-group">' +
+              state.categories.map((cat) =>
+                '<button class="choice-pill' + (itemModalState.category === cat ? ' selected' : '') + '" type="button" data-pick-cat="' + escapeHtml(cat) + '">' + escapeHtml(cat) + '</button>'
+              ).join('') +
+            '</div>' +
+          '</div>' +
+
+          '<div class="form-group">' +
+            '<div class="qty-card">' +
+              '<div class="switch-row">' +
+                '<div>' +
+                  '<div class="switch-title">啟用數量</div>' +
+                  '<div class="switch-desc">關閉時僅顯示品名，適合固定單件物品</div>' +
+                '</div>' +
+                '<button class="toggle-switch' + (itemModalState.useQty ? ' on' : '') + '" type="button" id="btnToggleQty" role="switch" aria-checked="' + itemModalState.useQty + '">' +
+                  '<span class="toggle-knob"></span>' +
+                '</button>' +
+              '</div>';
+
+        if (itemModalState.useQty) {
+          html +=
+            '<div class="qty-controls">' +
+              '<div class="qty-grid">' +
+                '<div class="stepper">' +
+                  '<button class="stepper-btn" type="button" id="btnQtyMinus" aria-label="減少數量">－</button>' +
+                  '<input class="stepper-val" type="number" min="1" max="999" id="inputQtyVal" value="' + itemModalState.qty + '">' +
+                  '<button class="stepper-btn" type="button" id="btnQtyPlus" aria-label="增加數量">＋</button>' +
+                '</div>' +
+                '<input class="text-input" type="text" id="inputItemUnit" value="' + escapeHtml(itemModalState.unit) + '" placeholder="輸入單位">' +
+              '</div>' +
+              '<div class="pill-group">' +
+                state.units.map((u) =>
+                  '<button class="choice-pill' + (itemModalState.unit === u ? ' selected' : '') + '" type="button" data-pick-unit="' + escapeHtml(u) + '">' + escapeHtml(u) + '</button>'
+                ).join('') +
+                '<button class="choice-pill dashed" type="button" id="btnToggleAddUnit">＋ 新增單位</button>' +
+              '</div>' +
+              (showSaveUnitBtn
+                ? '<button class="save-unit-hint" type="button" id="btnSaveCustomUnit">＋ 將「' + escapeHtml(trimmedUnit) + '」存為常用單位</button>'
+                : '') +
+              (itemModalState.addingUnitInline
+                ? '<div class="inline-add-unit">' +
+                    '<input class="text-input" style="height:40px; flex:1;" type="text" id="inputNewUnitDraft" value="' + escapeHtml(itemModalState.newUnitDraft) + '" placeholder="輸入新單位（如：支、本）">' +
+                    '<button class="action-text-btn save" type="button" id="btnConfirmAddUnit" style="height:40px; padding:0 14px;">加入</button>' +
+                  '</div>'
+                : '') +
+            '</div>';
+        }
+
+        html += '</div></div>' +
+
+          '<div class="form-group">' +
+            '<label class="form-label">備註／提醒（選填）</label>' +
+            '<input class="text-input" type="text" id="inputItemNote" value="' + escapeHtml(itemModalState.note) + '" placeholder="例：限隨身攜帶、液體需低於 100ml">' +
+          '</div>' +
+
+          '<div class="modal-footer-row">' +
+            (itemModalState.itemId ? '<button class="btn-danger" type="button" id="btnDeleteItem">刪除</button>' : '') +
+            '<button class="btn-primary" type="button" id="btnSaveItem">' + (itemModalState.itemId ? '儲存變更' : '加入清單') + '</button>' +
+          '</div>';
+
+        body.innerHTML = html;
+
+        // Wire events
+        document.getElementById('inputItemName').addEventListener('input', (e) => {
+          itemModalState.name = e.target.value;
+        });
+
+        body.querySelectorAll('[data-pick-luggage]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            itemModalState.luggageType = btn.getAttribute('data-pick-luggage');
+            renderItemModal();
+          });
+        });
+
+        body.querySelectorAll('[data-pick-cat]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            itemModalState.category = btn.getAttribute('data-pick-cat');
+            renderItemModal();
+          });
+        });
+
+        document.getElementById('btnToggleQty').addEventListener('click', () => {
+          itemModalState.useQty = !itemModalState.useQty;
+          renderItemModal();
+        });
+
+        if (itemModalState.useQty) {
+          document.getElementById('btnQtyMinus').addEventListener('click', () => {
+            itemModalState.qty = Math.max(1, (Number(itemModalState.qty) || 1) - 1);
+            document.getElementById('inputQtyVal').value = itemModalState.qty;
+          });
+          document.getElementById('btnQtyPlus').addEventListener('click', () => {
+            itemModalState.qty = Math.min(999, (Number(itemModalState.qty) || 1) + 1);
+            document.getElementById('inputQtyVal').value = itemModalState.qty;
+          });
+          document.getElementById('inputQtyVal').addEventListener('input', (e) => {
+            const v = parseInt(e.target.value, 10);
+            itemModalState.qty = isNaN(v) || v < 1 ? 1 : Math.min(999, v);
+          });
+          document.getElementById('inputItemUnit').addEventListener('input', (e) => {
+            const prevShow = itemModalState.unit.trim().length > 0 && !state.units.includes(itemModalState.unit.trim());
+            itemModalState.unit = e.target.value;
+            const nowShow = itemModalState.unit.trim().length > 0 && !state.units.includes(itemModalState.unit.trim());
+            if (prevShow !== nowShow) {
+              const selStart = e.target.selectionStart;
+              renderItemModal();
+              const reInput = document.getElementById('inputItemUnit');
+              if (reInput) {
+                reInput.focus();
+                try { reInput.setSelectionRange(selStart, selStart); } catch (err) {}
+              }
+            } else {
+              const hintBtn = document.getElementById('btnSaveCustomUnit');
+              if (hintBtn) hintBtn.textContent = '＋ 將「' + itemModalState.unit.trim() + '」存為常用單位';
+            }
+          });
+          body.querySelectorAll('[data-pick-unit]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              itemModalState.unit = btn.getAttribute('data-pick-unit');
+              renderItemModal();
+            });
+          });
+          document.getElementById('btnToggleAddUnit').addEventListener('click', () => {
+            itemModalState.addingUnitInline = !itemModalState.addingUnitInline;
+            itemModalState.newUnitDraft = '';
+            renderItemModal();
+          });
+          const saveCustomBtn = document.getElementById('btnSaveCustomUnit');
+          if (saveCustomBtn) {
+            saveCustomBtn.addEventListener('click', () => {
+              const u = itemModalState.unit.trim();
+              if (u && !state.units.includes(u)) {
+                state.units.push(u);
+                saveState();
+                renderItemModal();
+                showToast('已將「' + u + '」加入常用單位');
+              }
+            });
+          }
+          const draftInput = document.getElementById('inputNewUnitDraft');
+          if (draftInput) {
+            draftInput.addEventListener('input', (e) => { itemModalState.newUnitDraft = e.target.value; });
+          }
+          const confirmAddUnit = document.getElementById('btnConfirmAddUnit');
+          if (confirmAddUnit) {
+            confirmAddUnit.addEventListener('click', () => {
+              const u = (itemModalState.newUnitDraft || '').trim();
+              if (!u) { showToast('請輸入單位名稱'); return; }
+              if (!state.units.includes(u)) state.units.push(u);
+              itemModalState.unit = u;
+              itemModalState.addingUnitInline = false;
+              itemModalState.newUnitDraft = '';
+              saveState();
+              renderItemModal();
+              showToast('已新增單位「' + u + '」');
+            });
+          }
+        }
+
+        document.getElementById('inputItemNote').addEventListener('input', (e) => {
+          itemModalState.note = e.target.value;
+        });
+
+        const delBtn = document.getElementById('btnDeleteItem');
+        if (delBtn) {
+          delBtn.addEventListener('click', () => {
+            showConfirm({
+              title: '刪除物品',
+              message: '確定要刪除「' + itemModalState.name + '」嗎？',
+              confirmText: '刪除',
+              danger: true,
+              onConfirm: () => {
+                if (itemModalState.scope === 'trip') {
+                  const trip = getActiveTrip();
+                  trip.items = trip.items.filter((x) => x.id !== itemModalState.itemId);
+                  saveState();
+                  renderMain();
+                } else {
+                  state.templateItems = state.templateItems.filter((x) => x.id !== itemModalState.itemId);
+                  saveState();
+                  renderSettingsModal();
+                }
+                closeModal('modalItem');
+                showToast('已刪除物品');
+              }
+            });
+          });
+        }
+
+        document.getElementById('btnSaveItem').addEventListener('click', () => {
+          const name = (itemModalState.name || '').trim();
+          if (!name) { showToast('請輸入物品名稱'); return; }
+          const payload = {
+            name: name,
+            luggageType: itemModalState.luggageType || state.luggageTypes[0],
+            category: itemModalState.category || state.categories[0],
+            useQty: Boolean(itemModalState.useQty),
+            qty: Math.max(1, Number(itemModalState.qty) || 1),
+            unit: (itemModalState.unit || '').trim() || (state.units[0] || '件'),
+            note: (itemModalState.note || '').trim()
+          };
+
+          if (itemModalState.scope === 'trip') {
+            const trip = getActiveTrip();
+            if (itemModalState.itemId) {
+              const target = trip.items.find((x) => x.id === itemModalState.itemId);
+              if (target) Object.assign(target, payload);
+            } else {
+              trip.items.push(Object.assign({ id: uid('item'), checked: false }, payload));
+            }
+            saveState();
+            renderMain();
+          } else {
+            if (itemModalState.itemId) {
+              const target = state.templateItems.find((x) => x.id === itemModalState.itemId);
+              if (target) Object.assign(target, payload);
+            } else {
+              state.templateItems.push(Object.assign({ id: uid('tpl') }, payload));
+            }
+            saveState();
+            renderSettingsModal();
+          }
+          closeModal('modalItem');
+          showToast(itemModalState.itemId ? '已儲存變更' : '已加入清單');
+        });
+      }
+
+      document.getElementById('btnFabAdd').addEventListener('click', () => {
+        if (isSortMode) {
+          isSortMode = false;
+          renderMain();
+          showToast('已儲存物品順序');
+          return;
+        }
+        openItemEditor('trip', null);
+      });
+
+      // ========================
+      // SETTINGS & MANAGEMENT MODAL (4 TABS)
+      // ========================
+      function openSettingsModal(tab) {
+        if (tab) settingsTab = tab;
+        inlineRenameState = null;
+        renderSettingsModal();
+        openModal('modalSettings');
+      }
+
+      function syncRenameLuggage(oldName, newName) {
+        state.templateItems.forEach((it) => { if (it.luggageType === oldName) it.luggageType = newName; });
+        state.trips.forEach((tr) => tr.items.forEach((it) => { if (it.luggageType === oldName) it.luggageType = newName; }));
+        if (currentFilter === oldName) currentFilter = newName;
+      }
+
+      function syncRenameCategory(oldName, newName) {
+        state.templateItems.forEach((it) => { if (it.category === oldName) it.category = newName; });
+        state.trips.forEach((tr) => tr.items.forEach((it) => { if (it.category === oldName) it.category = newName; }));
+      }
+
+      function syncRenameUnit(oldName, newName) {
+        state.templateItems.forEach((it) => { if (it.unit === oldName) it.unit = newName; });
+        state.trips.forEach((tr) => tr.items.forEach((it) => { if (it.unit === oldName) it.unit = newName; }));
+      }
+
+      function renderSettingsModal() {
+        const body = document.getElementById('modalSettingsBody');
+        const tabs = [
+          { key: 'template', label: '預設清單' },
+          { key: 'luggage', label: '行李類型' },
+          { key: 'category', label: '物品分類' },
+          { key: 'unit', label: '數量單位' }
+        ];
+
+        let html = '<div class="settings-tabs">' +
+          tabs.map((t) =>
+            '<button class="settings-tab' + (settingsTab === t.key ? ' active' : '') + '" type="button" data-stab="' + t.key + '">' + t.label + '</button>'
+          ).join('') +
+        '</div>';
+
+        if (settingsTab === 'template') {
+          html +=
+            '<p class="settings-desc">共 ' + state.templateItems.length + ' 項預設物品，建立新旅程時會自動套用（不影響既有旅程）。點擊品名可編輯詳細設定。</p>' +
+            '<button class="btn-primary" type="button" id="btnAddTemplateItem" style="margin-bottom:16px;">＋ 新增預設物品</button>';
+
+          const catOrder = state.categories.slice();
+          state.templateItems.forEach((it) => { if (!catOrder.includes(it.category)) catOrder.push(it.category); });
+
+          catOrder.forEach((cat) => {
+            const catItems = state.templateItems.filter((it) => it.category === cat);
+            if (catItems.length === 0) return;
+            html +=
+              '<div class="cat-section" style="margin-top:14px;">' +
+                '<div class="cat-header"><span class="cat-title">' + escapeHtml(cat) + '</span><span class="cat-count">' + catItems.length + ' 項</span></div>' +
+                '<div class="list-card">';
+            catItems.forEach((it, idx) => {
+              const isRenaming = inlineRenameState && inlineRenameState.tab === 'template' && inlineRenameState.key === it.id;
+              if (isRenaming) {
+                html +=
+                  '<div class="manage-row">' +
+                    '<div class="inline-edit-wrap">' +
+                      '<input class="inline-edit-input" type="text" id="inlineRenameInput" value="' + escapeHtml(inlineRenameState.value) + '">' +
+                      '<button class="action-text-btn save" type="button" id="btnSaveInlineRename">儲存</button>' +
+                      '<button class="action-text-btn" type="button" id="btnCancelInlineRename">取消</button>' +
+                    '</div>' +
+                  '</div>';
+              } else {
+                html +=
+                  '<div class="manage-row">' +
+                    '<div class="manage-main">' +
+                      '<div class="order-btns">' +
+                        '<button class="order-btn" type="button" data-tpl-move-cat="' + escapeHtml(cat) + '" data-tpl-idx="' + idx + '" data-dir="-1"' + (idx === 0 ? ' disabled' : '') + ' aria-label="上移">↑</button>' +
+                        '<button class="order-btn" type="button" data-tpl-move-cat="' + escapeHtml(cat) + '" data-tpl-idx="' + idx + '" data-dir="1"' + (idx === catItems.length - 1 ? ' disabled' : '') + ' aria-label="下移">↓</button>' +
+                      '</div>' +
+                      '<button class="manage-name-btn" type="button" data-tpl-edit="' + escapeHtml(it.id) + '">' + escapeHtml(it.name) + '</button>' +
+                    '</div>' +
+                    '<div class="text-actions">' +
+                      '<button class="action-text-btn" type="button" data-start-rename="template" data-key="' + escapeHtml(it.id) + '" data-val="' + escapeHtml(it.name) + '">更名</button>' +
+                      '<button class="action-text-btn danger" type="button" data-del-item="template" data-key="' + escapeHtml(it.id) + '">刪除</button>' +
+                    '</div>' +
+                  '</div>';
+              }
+            });
+            html += '</div></div>';
+          });
+        } else {
+          const metaMap = {
+            luggage: {
+              list: state.luggageTypes,
+              desc: '自訂行李分類方式（如隨身行李、託運行李、登機箱），會同步顯示於首頁篩選列。',
+              placeholder: '輸入新行李類型名稱'
+            },
+            category: {
+              list: state.categories,
+              desc: '自訂物品分類與顯示順序，更名後會自動同步所有旅程與預設清單。',
+              placeholder: '輸入新物品分類名稱'
+            },
+            unit: {
+              list: state.units,
+              desc: '自訂常用數量單位，編輯物品數量時可一鍵快速套用。',
+              placeholder: '輸入新數量單位（如：套、盒）'
+            }
+          };
+          const cfg = metaMap[settingsTab];
+          html +=
+            '<p class="settings-desc">' + cfg.desc + '</p>' +
+            '<div class="add-row">' +
+              '<input class="text-input" type="text" id="inputAddMeta" placeholder="' + cfg.placeholder + '">' +
+              '<button class="btn-add" type="button" id="btnAddMeta">新增</button>' +
+            '</div>' +
+            '<div class="list-card">';
+
+          cfg.list.forEach((val, idx) => {
+            const isRenaming = inlineRenameState && inlineRenameState.tab === settingsTab && inlineRenameState.key === val;
+            if (isRenaming) {
+              html +=
+                '<div class="manage-row">' +
+                  '<div class="inline-edit-wrap">' +
+                    '<input class="inline-edit-input" type="text" id="inlineRenameInput" value="' + escapeHtml(inlineRenameState.value) + '">' +
+                    '<button class="action-text-btn save" type="button" id="btnSaveInlineRename">儲存</button>' +
+                    '<button class="action-text-btn" type="button" id="btnCancelInlineRename">取消</button>' +
+                  '</div>' +
+                '</div>';
+            } else {
+              html +=
+                '<div class="manage-row">' +
+                  '<div class="manage-main">' +
+                    '<div class="order-btns">' +
+                      '<button class="order-btn" type="button" data-move-idx="' + idx + '" data-dir="-1"' + (idx === 0 ? ' disabled' : '') + ' aria-label="上移">↑</button>' +
+                      '<button class="order-btn" type="button" data-move-idx="' + idx + '" data-dir="1"' + (idx === cfg.list.length - 1 ? ' disabled' : '') + ' aria-label="下移">↓</button>' +
+                    '</div>' +
+                    '<span class="manage-name-text">' + escapeHtml(val) + '</span>' +
+                  '</div>' +
+                  '<div class="text-actions">' +
+                    '<button class="action-text-btn" type="button" data-start-rename="' + settingsTab + '" data-key="' + escapeHtml(val) + '" data-val="' + escapeHtml(val) + '">更名</button>' +
+                    '<button class="action-text-btn danger" type="button" data-del-item="' + settingsTab + '" data-key="' + escapeHtml(val) + '">刪除</button>' +
+                  '</div>' +
+                '</div>';
+            }
+          });
+
+          html += '</div>';
+        }
+
+        body.innerHTML = html;
+
+        // Wire tab switches
+        body.querySelectorAll('[data-stab]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            settingsTab = btn.getAttribute('data-stab');
+            inlineRenameState = null;
+            renderSettingsModal();
+          });
+        });
+
+        // Add template item
+        const btnAddTpl = document.getElementById('btnAddTemplateItem');
+        if (btnAddTpl) {
+          btnAddTpl.addEventListener('click', () => openItemEditor('template', null));
+        }
+
+        // Open full editor for template item
+        body.querySelectorAll('[data-tpl-edit]').forEach((btn) => {
+          btn.addEventListener('click', () => openItemEditor('template', btn.getAttribute('data-tpl-edit')));
+        });
+
+        // Reorder template items within their category
+        body.querySelectorAll('[data-tpl-move-cat]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const cat = btn.getAttribute('data-tpl-move-cat');
+            const idx = Number(btn.getAttribute('data-tpl-idx'));
+            const dir = Number(btn.getAttribute('data-dir'));
+            const catList = state.templateItems.filter((it) => it.category === cat);
+            const nextIdx = idx + dir;
+            if (nextIdx < 0 || nextIdx >= catList.length) return;
+            if (swapItemsById(state.templateItems, catList[idx].id, catList[nextIdx].id)) {
+              saveState();
+              renderSettingsModal();
+            }
+          });
+        });
+
+        // Add new luggage / category / unit
+        const btnAddMeta = document.getElementById('btnAddMeta');
+        const inputAddMeta = document.getElementById('inputAddMeta');
+        if (btnAddMeta && inputAddMeta) {
+          const doAdd = () => {
+            const v = inputAddMeta.value.trim();
+            if (!v) { showToast('請輸入名稱'); return; }
+            const targetArr = settingsTab === 'luggage' ? state.luggageTypes : (settingsTab === 'category' ? state.categories : state.units);
+            if (targetArr.includes(v)) { showToast('「' + v + '」已經存在'); return; }
+            targetArr.push(v);
+            saveState();
+            renderMain();
+            renderSettingsModal();
+            showToast('已新增「' + v + '」');
+          };
+          btnAddMeta.addEventListener('click', doAdd);
+          inputAddMeta.addEventListener('keydown', (e) => { if (e.key === 'Enter') doAdd(); });
+        }
+
+        // Reorder up / down
+        body.querySelectorAll('[data-move-idx]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.getAttribute('data-move-idx'));
+            const dir = Number(btn.getAttribute('data-dir'));
+            const arr = settingsTab === 'luggage' ? state.luggageTypes : (settingsTab === 'category' ? state.categories : state.units);
+            const next = idx + dir;
+            if (next < 0 || next >= arr.length) return;
+            const tmp = arr[idx];
+            arr[idx] = arr[next];
+            arr[next] = tmp;
+            saveState();
+            renderMain();
+            renderSettingsModal();
+          });
+        });
+
+        // Start inline rename
+        body.querySelectorAll('[data-start-rename]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            inlineRenameState = {
+              tab: btn.getAttribute('data-start-rename'),
+              key: btn.getAttribute('data-key'),
+              value: btn.getAttribute('data-val')
+            };
+            renderSettingsModal();
+            const inp = document.getElementById('inlineRenameInput');
+            if (inp) { inp.focus(); inp.select(); }
+          });
+        });
+
+        // Inline rename input & buttons
+        const inlineInput = document.getElementById('inlineRenameInput');
+        if (inlineInput) {
+          inlineInput.addEventListener('input', (e) => {
+            if (inlineRenameState) inlineRenameState.value = e.target.value;
+          });
+          inlineInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+              const saveBtn = document.getElementById('btnSaveInlineRename');
+              if (saveBtn) saveBtn.click();
+            } else if (e.key === 'Escape') {
+              inlineRenameState = null;
+              renderSettingsModal();
+            }
+          });
+        }
+        const cancelInline = document.getElementById('btnCancelInlineRename');
+        if (cancelInline) {
+          cancelInline.addEventListener('click', () => {
+            inlineRenameState = null;
+            renderSettingsModal();
+          });
+        }
+        const saveInline = document.getElementById('btnSaveInlineRename');
+        if (saveInline) {
+          saveInline.addEventListener('click', () => {
+            if (!inlineRenameState) return;
+            const newVal = (inlineRenameState.value || '').trim();
+            if (!newVal) { showToast('名稱不能空白'); return; }
+            const { tab, key } = inlineRenameState;
+
+            if (tab === 'template') {
+              const it = state.templateItems.find((x) => x.id === key);
+              if (it) it.name = newVal;
+            } else if (tab === 'luggage') {
+              if (newVal !== key && state.luggageTypes.includes(newVal)) {
+                showToast('此名稱已存在'); return;
+              }
+              const idx = state.luggageTypes.indexOf(key);
+              if (idx >= 0) {
+                state.luggageTypes[idx] = newVal;
+                syncRenameLuggage(key, newVal);
+              }
+            } else if (tab === 'category') {
+              if (newVal !== key && state.categories.includes(newVal)) {
+                showToast('此名稱已存在'); return;
+              }
+              const idx = state.categories.indexOf(key);
+              if (idx >= 0) {
+                state.categories[idx] = newVal;
+                syncRenameCategory(key, newVal);
+              }
+            } else if (tab === 'unit') {
+              if (newVal !== key && state.units.includes(newVal)) {
+                showToast('此單位已存在'); return;
+              }
+              const idx = state.units.indexOf(key);
+              if (idx >= 0) {
+                state.units[idx] = newVal;
+                syncRenameUnit(key, newVal);
+              }
+            }
+            inlineRenameState = null;
+            saveState();
+            renderMain();
+            renderSettingsModal();
+            showToast('已完成更名');
+          });
+        }
+
+        // Delete item across all 4 tabs
+        body.querySelectorAll('[data-del-item]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const tab = btn.getAttribute('data-del-item');
+            const key = btn.getAttribute('data-key');
+
+            if (tab === 'template') {
+              const it = state.templateItems.find((x) => x.id === key);
+              if (!it) return;
+              showConfirm({
+                title: '刪除預設物品',
+                message: '確定要從預設清單移除「' + it.name + '」嗎？（不會影響已建立的旅程）',
+                confirmText: '刪除',
+                danger: true,
+                onConfirm: () => {
+                  state.templateItems = state.templateItems.filter((x) => x.id !== key);
+                  saveState();
+                  renderSettingsModal();
+                  showToast('已刪除預設物品');
+                }
+              });
+            } else if (tab === 'luggage') {
+              if (state.luggageTypes.length <= 1) {
+                showToast('至少需保留一項行李類型');
+                return;
+              }
+              const others = state.luggageTypes.filter((x) => x !== key);
+              const inUse = state.templateItems.some((i) => i.luggageType === key) ||
+                            state.trips.some((t) => t.items.some((i) => i.luggageType === key));
+              showConfirm({
+                title: '刪除行李類型',
+                message: inUse
+                  ? '目前有物品屬於「' + key + '」，刪除前請選擇要將這些物品移轉至哪個行李類型：'
+                  : '確定要刪除行李類型「' + key + '」嗎？',
+                reassignOptions: inUse ? others : null,
+                reassignLabel: '移轉至行李類型',
+                confirmText: '刪除',
+                danger: true,
+                onConfirm: (targetType) => {
+                  const fallback = targetType || others[0];
+                  syncRenameLuggage(key, fallback);
+                  state.luggageTypes = state.luggageTypes.filter((x) => x !== key);
+                  if (currentFilter === key) currentFilter = 'ALL';
+                  saveState();
+                  renderMain();
+                  renderSettingsModal();
+                  showToast('已刪除「' + key + '」');
+                }
+              });
+            } else if (tab === 'category') {
+              if (state.categories.length <= 1) {
+                showToast('至少需保留一項物品分類');
+                return;
+              }
+              const others = state.categories.filter((x) => x !== key);
+              const inUse = state.templateItems.some((i) => i.category === key) ||
+                            state.trips.some((t) => t.items.some((i) => i.category === key));
+              showConfirm({
+                title: '刪除物品分類',
+                message: inUse
+                  ? '目前有物品屬於「' + key + '」，刪除前請選擇要將這些物品移轉至哪個分類：'
+                  : '確定要刪除物品分類「' + key + '」嗎？',
+                reassignOptions: inUse ? others : null,
+                reassignLabel: '移轉至物品分類',
+                confirmText: '刪除',
+                danger: true,
+                onConfirm: (targetCat) => {
+                  const fallback = targetCat || others[0];
+                  syncRenameCategory(key, fallback);
+                  state.categories = state.categories.filter((x) => x !== key);
+                  saveState();
+                  renderMain();
+                  renderSettingsModal();
+                  showToast('已刪除「' + key + '」');
+                }
+              });
+            } else if (tab === 'unit') {
+              showConfirm({
+                title: '刪除常用單位',
+                message: '確定要從常用單位移除「' + key + '」嗎？',
+                confirmText: '刪除',
+                danger: true,
+                onConfirm: () => {
+                  state.units = state.units.filter((x) => x !== key);
+                  saveState();
+                  renderSettingsModal();
+                  showToast('已刪除單位「' + key + '」');
+                }
+              });
+            }
+          });
+        });
+      }
+
+      document.getElementById('btnOpenSettings').addEventListener('click', () => openSettingsModal('template'));
+
+      // Initial render
+      applyTheme();
+      renderMain();
+
+      // Service Worker Registration for Android Chrome / iOS Safari PWA
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js', { scope: './' })
+            .then((reg) => {
+              reg.update().catch(() => {});
+            })
+            .catch(() => {});
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
